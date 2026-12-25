@@ -8,7 +8,7 @@
 
 <a href="https://github.com/ardu01/gin-tonic-america/releases/latest/download/gin-tonic-america-win64.zip"><img src=".github/assets/download.svg" width="420" alt="Download for Windows"></a>
 
-[All versions](https://github.com/ardu01/gin-tonic-america/releases) · [Guide](docs/gin-tonic-guide.md) · [Requirements](#requirements)
+[Website](https://ardu01.github.io/gin-tonic-america/) · [All versions](https://github.com/ardu01/gin-tonic-america/releases) · [Guide](docs/gin-tonic-guide.md) · [Requirements](#requirements)
 
 </div>
 
