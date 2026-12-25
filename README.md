@@ -1,8 +1,10 @@
 <div align="center">
 
-<img src="launcher/public/brand/icon.svg" width="120" alt="">
+<img src=".github/assets/christmas.png" width="840" alt="Merry Christmas. GIN TONIC AMERICA is free: a Christmas gift for everyone.">
 
 # GIN TONIC AMERICA
+
+**Our Christmas gift to everyone: free, open source, no sign-up.**
 
 <a href="https://github.com/ardu01/gin-tonic-america/releases/latest/download/gin-tonic-america-win64.zip"><img src=".github/assets/download.svg" width="420" alt="Download for Windows"></a>
 
@@ -244,7 +246,7 @@ Build `gin-tonic-america-linux-x86_64.tar.gz` from source, extract it into a new
 
 ## Report a problem
 
-There is no public page for reports yet. Do not send problems with this version to the projects it is based on.
+Use the [bug report form](https://github.com/ardu01/gin-tonic-america/issues/new/choose). Remove names and personal paths from logs before you attach them. Do not send problems with this version to the projects it is based on.
 
 ## Requirements
 

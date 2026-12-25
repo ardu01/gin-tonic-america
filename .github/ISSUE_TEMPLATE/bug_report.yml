@@ -14,7 +14,7 @@ body:
     attributes:
       label: GIN TONIC AMERICA version
       description: Include the release tag or build ID. On Windows, check the bottom of the launcher sidebar.
-      placeholder: v0.6.3
+      placeholder: v1.0.2
     validations:
       required: true
 
