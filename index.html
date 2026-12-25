@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GIN TONIC AMERICA: a Christmas gift for everyone</title>
+<meta name="description" content="A free, open-source launcher for Windows, tuned for 12 GB graphics cards. Bring your own copy of the title.">
+<link rel="canonical" href="https://ardu01.github.io/gin-tonic-america/">
+<link rel="icon" href="gift.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Merry Christmas. It's free.">
+<meta property="og:description" content="GIN TONIC AMERICA: a free, open-source launcher for Windows, tuned for 12 GB graphics cards.">
+<meta property="og:url" content="https://ardu01.github.io/gin-tonic-america/">
+<meta property="og:image" content="https://ardu01.github.io/gin-tonic-america/share.png">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--snow:#fff4e8;--ink:#2a1038;--soft:#654a70;--rose:#a82c6c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--snow);color:var(--ink);font:18px/1.6 "Segoe UI",system-ui,Arial,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+a{color:var(--rose)}
+a:focus-visible,button:focus-visible{outline:3px solid #ffb64d;outline-offset:3px;border-radius:6px}
+.hero{position:relative;overflow:hidden;color:#fff;background:linear-gradient(#170a2c,#4a1a63 42%,#a82c6c 72%,#e85a62 88%,#ffb64d)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:20px;position:relative;z-index:2}
+.top b{letter-spacing:.06em}
+.langs{white-space:nowrap}
+.langs button{font:600 16px "Segoe UI",system-ui,Arial,sans-serif;background:none;color:#fff;border:0;padding:8px 10px;cursor:pointer;opacity:.8}
+.langs button[aria-pressed=true]{opacity:1;text-decoration:underline;text-underline-offset:5px}
+.in{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px;align-items:center;padding-top:64px;padding-bottom:190px;position:relative;z-index:2}
+h1{font-size:clamp(44px,7.4vw,84px);line-height:1.04;letter-spacing:-.02em;margin:0 0 20px;font-weight:800}
+.in p{font-size:21px;max-width:32em;margin:0 0 30px;color:#fbe6ee}
+.gift{width:min(100%,320px);justify-self:center;display:block}
+.cta{display:inline-block;background:var(--snow);color:#5b1b6b;font-weight:700;font-size:21px;text-decoration:none;padding:16px 30px;border-radius:16px}
+.cta:hover{background:#fff}
+.sm{display:block;margin-top:14px;font-size:16px;color:#fff}
+.land{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:150px;display:block}
+#snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+section{padding-top:72px}
+h2{font-size:34px;line-height:1.15;margin:0 0 22px;letter-spacing:-.01em}
+ol.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;counter-reset:s}
+.steps li{counter-increment:s;border-top:3px solid var(--rose);padding-top:14px;overflow-wrap:anywhere}
+.steps li::before{content:counter(s);font-size:32px;font-weight:800;color:var(--rose);line-height:1.2;display:block}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px}
+ul{padding-left:20px;margin:0}
+li{margin-bottom:10px}
+video{width:100%;border-radius:18px}
+footer{margin-top:80px;padding:32px 0 48px;border-top:1px solid #ead6d3;color:var(--soft);font-size:16px}
+html[lang=en] [data-l=es],html[lang=es] [data-l=en]{display:none}
+@media(max-width:760px){.in{grid-template-columns:1fr;padding-top:36px;gap:28px}.gift{width:170px;grid-row:1;justify-self:start}.steps,.two{grid-template-columns:1fr!important}section{padding-top:56px}}
+</style></head><body>
+<header class="hero"><canvas id="snow" aria-hidden="true"></canvas>
+<div class="wrap top"><b>GIN TONIC AMERICA</b><div class="langs"><button type="button" data-set="en">English</button><button type="button" data-set="es">Español</button></div></div>
+<div class="wrap in"><div>
+<h1><span data-l="en">Merry Christmas.<br>It's free.</span><span data-l="es">Feliz Navidad.<br>Es gratis.</span></h1>
+<p><span data-l="en">Our gift to everyone: an open-source launcher for Windows, tuned for 12 GB graphics cards. No sign-up.</span><span data-l="es">Nuestro regalo para todo el mundo: un lanzador de código abierto para Windows, afinado para gráficas de 12 GB. Sin registro.</span></p>
+<a class="cta" href="https://github.com/ardu01/gin-tonic-america/releases/latest/download/gin-tonic-america-win64.zip"><span data-l="en">Download for Windows</span><span data-l="es">Descargar para Windows</span></a>
+<span class="sm"><span data-l="en">Version 1.0.2, 27 MB ZIP. Bring your own copy of the title. No game files included.</span><span data-l="es">Versión 1.0.2, ZIP de 27 MB. Necesitas tu propia copia del título. No incluye archivos del juego.</span></span>
+</div><img class="gift" src="gift.svg" alt=""></div>
+<svg class="land" viewBox="0 0 1440 150" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70C300 95 620 10 980 30S1330 70 1440 52V150H0Z" fill="#6d2a6e"/><path d="M0 104C280 70 600 84 900 112S1300 118 1440 98V150H0Z" fill="#fff4e8"/></svg>
+</header>
+<main class="wrap">
+<section><h2><span data-l="en">Unwrap it in three steps</span><span data-l="es">Ábrelo en tres pasos</span></h2>
+<ol class="steps"><li><span data-l="en">Download the ZIP with the button above.</span><span data-l="es">Descarga el ZIP con el botón de arriba.</span></li>
+<li><span data-l="en">Extract it into a new folder. Do not start it from inside the ZIP.</span><span data-l="es">Extráelo en una carpeta nueva. No lo abras desde dentro del ZIP.</span></li>
+<li><span data-l="en">Open <b>gin-tonic-america-launcher.exe</b> and choose the folder of your own copy.</span><span data-l="es">Abre <b>gin-tonic-america-launcher.exe</b> y elige la carpeta de tu propia copia.</span></li></ol></section>
+<section class="two"><div><h2><span data-l="en">What's inside</span><span data-l="es">Qué lleva dentro</span></h2>
+<ul data-l="en"><li>Better use of video memory on 12 GB cards</li><li>Fewer long freezes while shaders are prepared</li><li>More keyboard and controller options</li><li>A launcher in 15 languages</li></ul>
+<ul data-l="es"><li>Mejor uso de la memoria de vídeo en gráficas de 12 GB</li><li>Menos congelaciones largas mientras se preparan los shaders</li><li>Más opciones de teclado y mando</li><li>Lanzador en 15 idiomas</li></ul></div>
+<div><h2><span data-l="en">Before you try it</span><span data-l="es">Antes de probarlo</span></h2>
+<ul data-l="en"><li>You need Windows 10 or 11 and an NVIDIA RTX card with 8 GB or more. AMD and Linux are experimental.</li><li>It has been fully tested on one PC only. Back up your saves first.</li><li>Windows may warn about an unknown publisher, because the program is not signed.</li></ul>
+<ul data-l="es"><li>Necesitas Windows 10 u 11 y una NVIDIA RTX con 8 GB o más. AMD y Linux son experimentales.</li><li>Solo se ha probado a fondo en un PC. Copia antes tus partidas.</li><li>Windows puede avisar de «editor desconocido», porque el programa no está firmado.</li></ul></div></section>
+<section><video data-l="en" controls muted playsinline preload="none" poster="share.png" src="gift-en.mp4"></video><video data-l="es" controls muted playsinline preload="none" poster="poster-es.png" src="gift-es.mp4"></video></section>
+<section><h2><span data-l="en">Tell us how it runs</span><span data-l="es">Cuéntanos cómo te va</span></h2>
+<p data-l="en">Say which graphics card you have and what you saw, good or bad, in the <a href="https://github.com/ardu01/gin-tonic-america/discussions">discussions</a>. If something breaks, use the <a href="https://github.com/ardu01/gin-tonic-america/issues/new/choose">report form</a>.</p>
+<p data-l="es">Di qué gráfica tienes y qué has visto, bueno o malo, en los <a href="https://github.com/ardu01/gin-tonic-america/discussions">debates</a>. Si algo falla, usa el <a href="https://github.com/ardu01/gin-tonic-america/issues/new/choose">formulario de avisos</a>.</p></section>
+<footer><span data-l="en">A modified version of an open-source project that has shut down, and of the version that continued it. Licence GPL-3.0-or-later. <a href="https://github.com/ardu01/gin-tonic-america">Source code and full list of changes</a>.</span><span data-l="es">Versión modificada de un proyecto de código abierto que cerró y de la versión que lo continuó. Licencia GPL-3.0-or-later. <a href="https://github.com/ardu01/gin-tonic-america">Código fuente y lista completa de cambios</a>.</span></footer>
+</main>
+<script>
+const root = document.documentElement;
+function setLang(l) {
+  root.lang = l;
+  document.title = l === 'es' ? 'GIN TONIC AMERICA: un regalo de Navidad para todos' : 'GIN TONIC AMERICA: a Christmas gift for everyone';
+  document.querySelectorAll('[data-set]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.set === l));
+}
+const asked = new URLSearchParams(location.search).get('lang');
+setLang(['en', 'es'].includes(asked) ? asked : (navigator.language || 'en').startsWith('es') ? 'es' : 'en');
+document.querySelectorAll('[data-set]').forEach((b) => { b.onclick = () => setLang(b.dataset.set); });
+
+// Snow: still when the visitor prefers less motion, paused when out of view.
+const c = document.getElementById('snow'), g = c.getContext('2d');
+const flakes = Array.from({ length: 110 }, () => ({ x: Math.random(), y: Math.random(), r: .6 + Math.random() * 2.2, v: .02 + Math.random() * .05, p: Math.random() * 6.3 }));
+let visible = false, running = false;
+function draw(t) {
+  g.clearRect(0, 0, c.width, c.height); g.fillStyle = '#fff';
+  for (const s of flakes) { g.globalAlpha = .25 + s.r / 6; g.beginPath(); g.arc(s.x * c.width + Math.sin(s.p + t / 2600) * 12, ((s.y + s.v * t / 1000) % 1) * c.height, s.r, 0, 7); g.fill(); }
+}
+function loop(t) { if (!visible) { running = false; return; } draw(t); requestAnimationFrame(loop); }
+function size() { c.width = c.clientWidth; c.height = c.clientHeight; draw(0); }
+addEventListener('resize', size); size();
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) new IntersectionObserver((e) => { visible = e[0].isIntersecting; if (visible && !running) { running = true; requestAnimationFrame(loop); } }).observe(c);
+</script></body></html>
