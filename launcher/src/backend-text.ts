@@ -3,6 +3,8 @@ import { getLanguage, t } from './i18n'
 // The native launcher sends these formatted status strings over IPC. Localize
 // known messages for display only; the diagnostic log still receives the original.
 const formattedMessages: readonly [RegExp, string][] = [
+  [/^The native renderer is missing next to gin-tonic-america\.exe\./, 'The native renderer is missing next to gin-tonic-america.exe. Extract the complete gin-tonic-america-win64.zip again or choose Legacy under Settings → Graphics → Renderer.'],
+  [/^Your saves could not be backed up, so the native renderer was not started\./, 'Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Legacy under Settings → Graphics → Renderer.'],
   [/^GIN TONIC AMERICA could not resolve the import (\S+) \(0xC0000409\)\. See launcher\.log for details\.$/, 'GIN TONIC AMERICA could not resolve the import {0} (0xC0000409). See launcher.log for details.'],
   [/^containers\s+scanning for shaders \(files scanned: (\d+), unique shaders: (\d+), processed: (\d+)\)$/i, '{0} files scanned · {1} shaders found · {2} processed'],
   [/^This build needs an x86-64-v3 CPU\. Unavailable features: ([A-Z0-9., ]+)\.$/, 'This build needs an x86-64-v3 CPU. Unavailable features: {0}.'],
@@ -68,6 +70,14 @@ const formattedMessages: readonly [RegExp, string][] = [
   [/ Your previous GIN TONIC AMERICA saves were kept in (.+)\.$/, ' Your previous GIN TONIC AMERICA saves were kept in {0}.'],
 ]
 
+export function backendDownloadText(source: string): string | undefined {
+  const download = /^Could not download (.+)\. (HTTP error (\d{3})\.|Certificate verification failed\.|Check whether your network filter or antivirus is blocking the secure connection\.|Connection timed out\.|DNS lookup failed\.|Connection failed\.|Network request failed\.)$/.exec(source)
+  if (!download) return
+  const reason = download[3] ? t('HTTP error {0}.', download[3]) : t(download[2])
+  const name = download[1] === 'release metadata' ? t('release metadata') : download[1]
+  return t('Could not download {0}. {1}', name, reason)
+}
+
 export function backendText(source: string): string {
   // Keep the launcher's initial label in every language until the scan reports counters.
   if (/^containers\s+scanning for shaders$/i.test(source)) {
@@ -78,6 +88,8 @@ export function backendText(source: string): string {
   if (/^(?:RivaTuner Statistics Server \(RTSS\) |At one point the game waited 20 seconds or longer for the graphics card\.|The game may have timed out waiting for a frame or shader compilation\.|The game crashed inside the NVIDIA driver\.).*\n/.test(source)) {
     return source.split('\n').map(line => t(line)).join('\n')
   }
+  const variable = /^(LARP_\w+) (is set by the launcher\. Use its own setting instead\.|is listed twice\.)$/.exec(source)
+  if (variable) return t(`{0} ${variable[2]}`, variable[1])
   const conflict = /^The selected core differs from this installation\. Select (.+)\.$/.exec(source)
   if (conflict) return t('The selected core differs from this installation. Select {0}.', conflict[1])
   const script = /^Missing or linked launcher script: (.+)$/.exec(source)
@@ -113,11 +125,8 @@ export function backendText(source: string): string {
   if (source.endsWith(' · AMD Radeon (Experimental)')) {
     return source.replace(/AMD Radeon \(Experimental\)$/, () => t('AMD Radeon (Experimental)'))
   }
-  const download = /^Could not download (.+)\. (HTTP error (\d{3})\.|Certificate verification failed\.|Connection timed out\.|DNS lookup failed\.|Connection failed\.|Network request failed\.)$/.exec(source)
-  if (download) {
-    const reason = download[3] ? t('HTTP error {0}.', download[3]) : t(download[2])
-    return t('Could not download {0}. {1}', download[1], reason)
-  }
+  const download = backendDownloadText(source)
+  if (download) return download
   const missingReport = /^(.+)\. Open the run folder to inspect runner-errors\.log\.$/s.exec(source)
   if (missingReport) {
     const failure = /^VIrage failed \((.+)\)$/.exec(missingReport[1])

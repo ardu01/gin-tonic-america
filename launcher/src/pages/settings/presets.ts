@@ -1,5 +1,5 @@
 import { icons, launchFields } from '../../controls'
-import { activeConsoleProfile, needsMoreVram, customPreset, graphicsPresets, matchesPreset, presetHistory } from '../../graphics-presets'
+import { activeConsoleProfile, needsMoreVram, customPreset, graphicsPresets, matchesPreset, presetHistory, recommendedTier } from '../../graphics-presets'
 import { t } from '../../i18n'
 import {
   getFieldDimState, isBusyProcess, isNvidiaGpu, renderSegmentedHtml, runtimeInstallStatus,
@@ -36,7 +36,7 @@ function renderDlssRuntimeCallouts(): string {
     { enabled: selectedRuntimes().recommended.some(pkg => pkg.id === 'dlss-latewarp'),
       id: 'dlss-latewarp', label: t('Reflex 2 Frame Warp') },
     { enabled: wantsXess, id: 'xess', label: 'Intel XeSS 3.0.2' },
-    { enabled: dlssAvailable && settingValue('ray_reconstruction') === 'on', id: 'dlss-rr', label: t('DLSS Ray Reconstruction') },
+    { enabled: dlssAvailable && (settingValue('ray_reconstruction') === 'on' || state.config.launch.pathTracing), id: 'dlss-rr', label: t('DLSS Ray Reconstruction') },
     // The frame generator row already offers a single install for its entire stack.
     { enabled: dlssAvailable && state.config.launch.dlssInt8 !== 'off' && selectedFrameGenProvider() !== 'int8',
       id: 'dlss-int8', label: t('DLSS INT8 Accelerator') },
@@ -76,17 +76,20 @@ export function presetControls(compact: boolean) {
   const entry = current ?? presets.find(item => item.id === history?.id) ?? presets.find(item => item.id === 'balanced')
   const pending = state.hardwarePending || !state.settingsLoaded
   const restore = !pending && current && customPreset()
+  const recommended = state.hardwarePending ? undefined : recommendedTier()
   const buttons = presets.map(item => {
     const art = compact ? '' : `<canvas width="264" height="264" data-art="${item.id}" aria-hidden="true"></canvas>`
+    const tag = item.id === recommended?.id ? tx(recommended.why) : ''
+    const title = tx(item.hint) + (tag && compact ? ' ' + tag : '')
     return `<button type="button" class="${compact ? 'seg-btn' : 'look'}" role="radio" id="graphics-${item.id}"
-      data-action="graphics-preset" data-profile="${item.id}" title="${tx(item.hint)}" aria-checked="${item === current}"
-      tabindex="${item === entry ? 0 : -1}"${pending ? ' disabled' : ''}>${art}<span>${tx(item.label)}</span></button>`
+      data-action="graphics-preset" data-profile="${item.id}" title="${title}" aria-checked="${item === current}"
+      tabindex="${item === entry ? 0 : -1}"${pending ? ' disabled' : ''}>${art}<span>${tx(item.label)}${tag && !compact ? `<small>${tag}</small>` : ''}</span></button>`
   }).join('')
   const custom = `<button type="button" class="${compact ? 'seg-btn' : 'look'} custom" role="radio" id="graphics-custom"
     data-action="graphics-preset" data-profile="custom" aria-checked="${!current && !pending}" tabindex="-1"
     ${restore ? `title="${tx('Restore custom settings')}"` : 'disabled'}><span>${tx('Custom')}</span></button>`
   const group = `<div class="${compact ? 'segmented' : 'looks'}" role="radiogroup" aria-label="${tx('Quality preset')}">${buttons}${custom}</div>`
-  const undo = history?.undo && !history.undo.launch.console
+  const undo = history?.undo && (!history.undo.launch.console || current?.id === 'portwatch')
     ? `<button type="button" class="link-btn" id="undo-preset" data-action="undo-preset"${pending ? ' disabled' : ''}>${tx('Undo')}</button>` : ''
   return { current, group, undo }
 }

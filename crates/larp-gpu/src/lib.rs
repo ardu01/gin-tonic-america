@@ -65,6 +65,7 @@ pub mod ffx;
 pub mod fsr;
 pub mod xess;
 pub mod xefg;
+mod fgcar;
 mod fsrfg;
 mod cache_gc;
 pub mod capture;
@@ -81,6 +82,7 @@ mod copystat;
 /// own in.
 #[cfg(feature = "diagnostics")]
 pub use copystat::Counting;
+pub mod antilag;
 pub mod descriptor;
 pub mod device;
 mod draw;
@@ -108,6 +110,7 @@ mod gamedisplay;
 mod outputrate;
 pub mod overlay;
 mod perf_flags;
+pub mod driver_threads;
 pub mod pipeline;
 mod primitive;
 pub mod query;
@@ -122,6 +125,9 @@ pub mod root;
 pub mod rootsize;
 mod renderopt;
 mod rt;
+mod full_pt;
+/// The path tracing, for its menu.
+pub use full_pt::menu as path_tracing;
 mod sampler;
 pub use sampler::{
     ask_aniso16, ask_manual_mip_bias, ask_texture_sharpness, parse_texture_sharpness, sampler_options,

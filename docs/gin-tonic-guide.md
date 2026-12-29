@@ -21,7 +21,7 @@ GIN TONIC AMERICA (based on an earlier open-source project) is a high-performanc
 
 ## Quick start
 
-The 1.0.2 release has the portable ZIP only, without an installer. If a release offers one, for a per-user Windows installation, download `GIN-TONIC-AMERICA-Setup.exe` and `SHA256SUMS.txt` from the same release. Compare the installer hash using `Get-FileHash -Algorithm SHA256 .\GIN-TONIC-AMERICA-Setup.exe` before running it. Choose a dedicated GIN TONIC AMERICA folder.
+The 1.1.4 release has the portable ZIP only, without an installer. If a release offers one, for a per-user Windows installation, download `GIN-TONIC-AMERICA-Setup.exe` and `SHA256SUMS.txt` from the same release. Compare the installer hash using `Get-FileHash -Algorithm SHA256 .\GIN-TONIC-AMERICA-Setup.exe` before running it. Choose a dedicated GIN TONIC AMERICA folder.
 
 For a portable installation, download `gin-tonic-america-win64.zip` and `SHA256SUMS.txt` from the same release. Compare the listed hash with the output of `Get-FileHash -Algorithm SHA256 .\gin-tonic-america-win64.zip`, then extract the ZIP to a writable folder outside your game directory.
 
@@ -77,7 +77,7 @@ Find these settings under **F10 → Display → Overlays**. The launcher also of
 
 ### First-person camera
 
-On game version 1.0.2.1, turn on **First-person view** under **F10 → Display → Camera** or **Settings → Game → Camera** in the launcher. **F7** switches views. **First-person field of view** sets the horizontal angle at 16:9 from 70° to 120°. Zoom and camera effects can change the visible angle. Use **Reset to default** in F10 to restore the original angle.
+On game version 1.0.2.1, turn on **First-person view** under **F10 → Display → Camera** or **Settings → Game → Camera** in the launcher. Choose **Everywhere**, or **In vehicles** to see in first person only while you are in one. **F7** turns the chosen view off and on. **First-person field of view** sets the horizontal angle at 16:9 from 70° to 120°. Zoom and camera effects can change the visible angle. Use **Reset to default** in F10 to restore the original angle.
 
 ### HDR
 
@@ -115,9 +115,18 @@ Run `.\gin-tonic-america.exe config` to see the active data and cache paths. On 
 
 Neural Rendering is experimental and off by default. It requires native Windows, an active upscaler and a current NVIDIA driver. Install the model under **System → Runtimes**. GeForce RTX 50 and recognized RTX PRO Blackwell workstation and laptop GPUs require a signed NVIDIA model and confirmation from NGX. GeForce RTX 20/30/40 and recognized RTX A-series and RTX Ada workstation and laptop GPUs prefer the signed model and can use the SHA-256-verified openNR fallback with driver 610.88 or newer. A model number alone, such as RTX 5000, does not identify the architecture.
 
+### FSR 3.1 frame generation fixes
+
+With FSR as the frame generator, two fixes replace passes of AMD's FSR 3.1 generator. Both are on by default. To compare, set one to `0` before starting the game:
+
+- `LARP_FG_CAR_FIX=0`: the car smears its colour across the road behind it again, and the edge of its shadow flickers at speed.
+- `LARP_FG_EDGE_FIX=0`: the smeared band along the edges of the screen comes back while the camera moves.
+
+They need the `amd_fidelityfx_framegeneration_dx12.dll` 4.0.2.4555 that the launcher installs. FSR 4, DLSS and XeSS frame generation stay as they are. The log says `FSR frame generation fixes: active` when they run.
+
 ### Native DLSS Frame Generation on RTX 20/30/40/50 (Built-in MFG-Unlocker)
 
-On NVIDIA RTX GPUs (including RTX 20/30/40 series), the launcher integrates Universal MFG-Unlocker v1.7.3 directly alongside NVIDIA Streamline so you get **native DLSS Frame Generation (2×–4×) + NVIDIA Reflex** with much higher visual quality than FSR Frame Generation:
+On NVIDIA RTX GPUs (including RTX 20/30/40 series), the launcher integrates Universal MFG-Unlocker v1.8.1 directly alongside NVIDIA Streamline so you get **native DLSS Frame Generation (2×–4×) + NVIDIA Reflex** with much higher visual quality than FSR Frame Generation:
 
 ```ini
 upscaler = dlss
@@ -145,6 +154,27 @@ Open **System → Health → PC recommendations** to check the page file, GPU se
 
 To play with saves from LarpCity or another GIN TONIC AMERICA folder, open **Saves**. **Use this folder** switches to them without copying anything. **Import** copies them, and only while your current folder has no saves.
 
+### Native and Legacy renderer
+
+**Settings → Graphics → Renderer** switches between **Native** and **Legacy**, which was called **Normal** before 1.1.4 Beta 3. In that beta, new installations with a GeForce RTX or Radeon RX 9000 card start on Native. If you already play, the launcher asks you once. Native draws straight from the game's own data. In our city flight without DLSS it reached 65 instead of 60 FPS on an RTX 4070 SUPER that was told to use 8 GB, with about 0.2 GB more video memory. One PC and one route, so yours will differ.
+
+- **It needs** Windows 10 22H2 or newer and a card with mesh shaders and DXR 1.1. Radeon RX 6000 and RX 7000 cards are not open yet. Two players ran it on RX 9000 cards without a hang. Before Windows 11 24H2 it uses the Direct3D that comes with GIN TONIC AMERICA. If something is missing, the launcher's log says what.
+- **Resizable BAR** is used if it is on in your BIOS. Without it native keeps that data in normal memory, which is new and not measured yet. You can turn it off under **Settings → Advanced → Resizable BAR**, for both renderers.
+- **Graphics options** depend on the card, display and installed runtimes. Use F10 to check which options are available.
+- **The first start takes long.** Native prepares its own shaders and then opens the game once to find out which ones it needs. Go through the menu and start the story. The game closes by itself, prepares the rest and opens again. Let that window finish: with **Play now** the game can stand still for a long time.
+- **Your saves and settings are the same** in both. The launcher copies the saves before native starts, if they changed since the last copy. You find the copies under **Saves**.
+- Its shaders and logs are in the folder `native` inside the shader cache folder.
+
+It comes from Hustler by CoinTosser and contributors and was brought here by Ibn_razzi (#340). See [its notes](../native/README.md).
+
+### Crash reports
+
+At the first start, the launcher asks whether it may send a report when the game crashes. **Nothing is sent without a yes**, and closing the question counts as a no. Change the answer at any time under **Settings → Launcher → Send crash reports**. **Send a report** beside it sends one report by hand, with a few words of yours if you like.
+
+A report is the same text as **Copy diagnostics**, and you can read it before you agree: graphics card, processor, memory, Windows version, launcher and game settings, a short summary of the frame rate and video memory of the last session, and the last lines of the log. User names, folder paths and network addresses are removed first. Saves, screenshots, mod files and memory dumps are never sent. Closing the game with Alt+F4 or ending it in Task Manager is no crash and sends nothing.
+
+Reports go through a relay at Cloudflare to a private channel of the developers. The [relay](../relay/README.md) keeps nothing and does not pass on your network address. You get a report number; mention it if you want your report deleted. Builds without a relay address do not offer reports.
+
 ### Mods
 
 Open **Mods → Folders** in the launcher and select **Open folder**. Copy trusted `.dll` or `.asi` files directly into the `mods` folder beside `gin-tonic-america.exe`. Return to the launcher to refresh the list. Mods can access your files and run code on your PC.
@@ -153,7 +183,9 @@ Use **Mods → New profile** to start with all switches off. Enable the mods you
 
 Close the game before switching mods on or off. The next launch uses the enabled files. Check **System → Logs** for load errors. The optional extra folder is searched first. Duplicate names can be skipped, and ViceHook manages nearby ASI files.
 
-**Native mods** and **VISE** are separate. Disabling native mods leaves VISE active. If VISE is installed, manage its loader, plugins and scripts in its own section. Luau scripts need `vise-luau.asi`. The launcher leaves conflicting files alone.
+The desktop launcher's **Mods** page applies to both renderers. Native loads the selected DLL and ASI files on play, after shader collection. A mod that depends on the Legacy executable may be incompatible with Native. Only enable code you trust. Standalone Native users can [choose their own mod folder](../native/README.md#standalone-mods).
+
+**Native mods** and **VISE** are separate. Disabling native mods leaves VISE active. If VISE is installed, manage its loader, plugins and scripts in its own section. Mods that come as one folder with a `vise.mod.json` belong in the `packages` folder beside the scripts folder. They appear under **Packages** and need a VISE version that loads them. Luau scripts need `vise-luau.asi`. The launcher leaves conflicting files alone.
 
 For command-line use, `LARP_MODS_DIR` adds a search folder and `LARP_NO_MODS=1` disables native mods. Native loading is based on LarpCity.
 
@@ -308,7 +340,7 @@ Each hitch report shows the time and volume of data copied from the game's memor
 
 The `host pipeline workers: in-world concurrency cap` line shows two limits after startup. `in_world_cap` counts workers eligible for any job. `requested_cap` includes those same workers plus any reserved for pipelines the game requests. For example, `2` and `3` allow up to three workers in total. Setting `LARP_IN_WORLD_PIPELINE_WORKERS=2` in that case leaves two for both limits.
 
-Optional environment variables for troubleshooting are listed below. Restart the game after changing one.
+Optional environment variables for troubleshooting are listed below. Set them in the launcher under **Settings → Advanced → Environment variables**, as `NAME=value` with a semicolon between two of them. Restart the game after changing one.
 
 | Variable | Effect |
 | --- | --- |
@@ -318,10 +350,14 @@ Optional environment variables for troubleshooting are listed below. Restart the
 | `LARP_DSTORAGE_BARRIER_PRIO=0` | Turn off FIFO realtime texture-ring draining and immediate polled synchronous packfile reads. |
 | `LARP_SNAPSHOT_SCATTER=0` | Copy shader data snapshots one at a time instead of filling a batch with a GPU shader. |
 | `LARP_SNAPSHOT_WIPE=0` | When snapshots are copied individually, clear the padding for each one separately. This has no effect on batches filled by a GPU shader. |
+| `LARP_STEREO_AUDIO=1` | Send the sound through Windows' normal output, so that equalizers such as Realtek, Nahimic or Equalizer APO can change it. Surround sound becomes stereo. Off by default, takes effect at the next start. |
+| `LARP_4K_UI_PLANE=1` | At 3840x2160, keep the interface on a plane of its own as at other sizes. Reflex 2 Frame Warp needs that. Uses 64 MiB more. Off by default, takes effect at the next start. |
+| `LARP_DLSS_JITTER_32` | `1` always uses at least 32 jitter positions with DLSS, `0` never does. Unset: with Ray Reconstruction only. |
 | `LARP_RESET_TARGET_VIEWS=0` | Skip cleanup of unused standalone render target views after a reset. This can keep more video memory in use. |
+| `LARP_HIT_RECORD_ENDS=0` | On by default. In the programs that look up what a reflection or light ray hit, lists of 64-byte records (including batch paint records) are bound as bounded views so reads past a single-record view return zero as on the console. Setting `0` (or `off`/`false`/`no`) restores unbounded heap-offset reads, where an object seen in a reflection can flash another colour. Runtime-only; does not rebuild shaders or pipelines. |
 | `LARP_PLACE_VALUES=0` | Disable an optimization that lets some Radeon compute shaders reuse calculations across branches. Changing this setting can make GIN TONIC AMERICA prepare shaders and pipelines again. |
 | `LARP_HELPER_AT_ENTRY` | Set to `0` to disable the early helper-lane check used by five pixel shaders on native RDNA 3 drivers. Changing this setting can make GIN TONIC AMERICA prepare shaders and pipelines again. |
-| `LARP_SCRIPT_GUARD=0` | Disable recovery from two known script crashes on game version 1.0.2.1. Use this only to reproduce a crash. |
+| `LARP_SCRIPT_GUARD=0` | Disable recovery from three known script crashes on game version 1.0.2.1. Use this only to reproduce a crash. |
 | `LARP_RR_SPECULAR_MOTION=0` | Stop generating motion vectors for reflections when DLSS Ray Reconstruction is active. |
 | `LARP_STREAM_SPEED_RULE` | Experimental. At driving speed, `title` (default) keeps the game's limit on texture upgrades, `soft` relaxes it when memory and the loading queue have room, and `off` removes it. |
 | `LARP_STREAM_SCORE=1` | Log how long texture updates take and how long detail is held back. Search for `stream score`. |
@@ -331,8 +367,11 @@ Optional environment variables for troubleshooting are listed below. Restart the
 | `LARP_THIN_PRIORITY=normal` | Restore the previous translator thread priority and Windows power policy. |
 | `LARP_THIN_PRIORITY=normal-unthrottled` | Keep translator threads at normal priority while requesting the same Windows power policy as the default demand mode. Use this to test priority inheritance separately from power throttling. |
 | `LARP_REFLEX_CPU_SLEEP=always` | Let Reflex delay every game tick when it runs directly through the NVIDIA driver. By default (`auto`), GIN TONIC AMERICA skips that delay and pauses the driver's low latency mode while the processor limits the frame rate and the driver reports idle GPU time, and restores both when the GPU becomes the limit or the driver gives no report. `never` also skips it when the GPU is the limit. Frame generation keeps the delay in every mode. Has no effect when Reflex runs through Streamline. See [which Reflex setting applies](#which-reflex-setting-applies). |
+| `LARP_D3D12_BG_MODE=commit` | Asks the graphics driver to finish its background shader work. Beta 3 of 1.1.2 did so on NVIDIA cards against crashes with DLSS frame generation, but they came as often as before. Try driver 617.42 instead. |
+| `LARP_DRIVER_CORES=2` | Experimental. During play, the graphics driver's shader compiler threads share this many processors, so that they compete less with the game on CPUs with few cores. Loading screens use all of them. Off by default. |
 | `LARP_BG_ECORES=0` | Disable background efficiency-core placement on hybrid CPUs. |
 | `LARP_ADAPTIVE_MIP_LIMITS=1` | Experimental. Allow up to four times as many texture requests per frame after two slow frames. Keeps the game's page budget and returns to normal under RAM or VRAM pressure. Off by default. |
+| `LARP_PRELOAD_LATER=0` | Leave out for the run the prepared shaders that the start skipped for want of memory. By default those drawn in earlier sessions are loaded in play, while 1 GB is free. |
 | `LARP_IN_WORLD_PIPELINE_WORKERS=2` | Limit pipeline workers after startup to two, capped by the startup worker count. |
 | `LARP_D3D12_BG_MODE=no-work` | For NVIDIA crash #1176 on Windows with Developer Mode already enabled, set this before starting the launcher. After startup pipelines drain, look for `D3D12 background processing mode applied` in the log. This stops new D3D12 background shader recompiles and may reduce performance. Remove the variable and restart the launcher to undo it. |
 | `LARP_LAZY_PIPELINES=1` | Skip replay of the full pipeline list. Compute, bake, cull and previously used graphics pipelines still load at startup. Leave Lazy Pipeline Compilation off for the smoothest first visit to a scene. |
@@ -398,6 +437,8 @@ GIN TONIC AMERICA is not written from scratch. It is a modified version of an ea
 - **Rendering, streaming and memory:** larp-more-better, LarpCeption, larp-frontier, Whiskey, Jaxe, Clancy, Kelvaroq, OceanDrive, MiniXS, Boxon, DropItLikeItsHot, Community Enhanced larp, Tequila and the RDNA forks.
 - **Controls, prompts and picture:** Darner, VIda, VI-Patch, PengVIn and dualsense-ps5-parity.
 - **Ultrawide:** VI-Ultrawide v0.1.9, built in as `crates/larp-ultrawide`.
-- **Downloaded on demand, not included:** Universal MFG-Unlocker, NativeQuit and VISE.
+- **Optional native renderer:** Hustler by CoinTosser and contributors, in `native`. Its credits and notices are in `native/CREDITS.md` and `native/NOTICE.md`.
+- **Path tracing (experimental):** VIPT by noasden, in `pt` and `crates/larp-gpu/src/full_pt`.
+- **Downloaded on demand, not included:** Universal MFG-Unlocker, NativeQuit, VISE and FasterMP.
 
 The notices that came with adapted code stay in the source files. The licence texts of bundled libraries are in the `licenses` folder of the package.

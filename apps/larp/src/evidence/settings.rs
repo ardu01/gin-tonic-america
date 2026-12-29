@@ -52,7 +52,7 @@ fn override_value(s: &Setting, text: &str) -> Option<f64> {
             _ => choice(s, t),
         },
         Target::TextureDetail | Target::FirstPerson
-            if matches!(t, "0" | "1") || (s.target == Target::TextureDetail && t == "2") =>
+            if matches!(t, "0" | "1" | "2") =>
         {
             num()
         }
@@ -324,7 +324,7 @@ impl Settings {
             ("fg", enabled("frame_generation").to_string()),
             (
                 "frameCap",
-                (values.get("frame_rate").copied().unwrap_or(0.0) as u32).to_string(),
+                (values.get("frame_rate").copied().unwrap_or(60.0) as u32).to_string(),
             ),
             ("hdr", enabled("hdr").to_string()),
             ("sync", sync.to_string()),

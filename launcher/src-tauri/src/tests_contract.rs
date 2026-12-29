@@ -80,7 +80,7 @@ fn empty_config_has_the_windows_wire_defaults() {
             "bindings": "", "shaderReplace": "", "modsDir": ""
         },
         "launch": {
-            "console": "series-s", "resolution": "default", "skipIntro": true,
+            "console": "series-x", "renderer": "normal", "resizableBar": true, "pathTracing": false, "resolution": "default", "skipIntro": true,
             "streamBudget": null, "cardBudget": null, "keptMipsMb": null,
             "ultimateEdition": false, "extraContentPack": false,
             "dlssPreset": "default", "rrPreset": "auto", "dlssInt8": "off", "rt": "hardware", "mipBias": null,
@@ -93,7 +93,7 @@ fn empty_config_has_the_windows_wire_defaults() {
             "dsInput": "auto", "dsTriggers": true, "dsTriggerStrength": "strong",
             "dsLightbar": "dynamic", "dsHaptics": true, "dstorageCacheGb": null,
             "useMfgUnlocker": true, "mfgUnlocker": "",
-            "gameDisplay": "last", "gameDisplayName": ""
+            "gameDisplay": "last", "gameDisplayName": "", "customEnv": ""
         }
     }"#,
     )

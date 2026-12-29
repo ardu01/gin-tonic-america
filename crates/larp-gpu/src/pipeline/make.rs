@@ -40,6 +40,7 @@ use crate::list::{WorkerSlot, pack_owner, unpack_owner};
 use super::{Shader, headroom};
 use super::host::{GraphicsState, HostPipeline};
 
+mod later;
 mod prebind;
 
 /// Startup preload priority tiers for graphics pipelines kept resident in RAM.
@@ -411,6 +412,8 @@ pub(crate) struct Pending {
     /// ([`Pending::make`]): the title's creation of it queues it no more
     /// ([`queue`]), the first draw or dispatch with it does.
     warmed: AtomicBool,
+    /// Whether the start left it out for want of memory ([`later`]).
+    later: AtomicU8,
     /// A world wait expired. Further requests leave this compile with the
     /// workers. Only lasting work ([`Pending::lasting`]) still waits for it,
     /// within the frame's budget.
@@ -432,16 +435,18 @@ unsafe impl Send for Pending {}
 // SAFETY: as above.
 unsafe impl Sync for Pending {}
 
+/// Bakes and culls: what they leave out does not come back in the next frame.
+fn runs_once(shader: &Shader) -> bool {
+    shader.cull || crate::draw::BAKE_PIXEL_SHADERS.contains(&shader.hash.as_str())
+}
+
 impl Pending {
     pub(crate) fn new(shaders: Vec<Arc<Shader>>, graphics: Option<Arc<GraphicsState>>) -> Pending {
         let key = key_of(shaders.iter().map(|s| (s.stage, s.hash.as_str())), graphics.as_deref());
         let is_compute = matches!(shaders.as_slice(), [only] if only.stage == "compute");
         let tier = if is_compute {
             TIER_NONE
-        } else if shaders
-            .iter()
-            .any(|s| s.cull || crate::draw::BAKE_PIXEL_SHADERS.contains(&s.hash.as_str()))
-        {
+        } else if shaders.iter().any(|s| runs_once(s)) {
             TIER_DRAWN
         } else if graphics
             .as_deref()
@@ -467,6 +472,7 @@ impl Pending {
             key,
             asked: AtomicU64::new(u64::MAX),
             warmed: AtomicBool::new(false),
+            later: AtomicU8::new(later::NO),
             slow: AtomicBool::new(false),
             #[cfg(feature = "diagnostics")]
             dropped: Mutex::new(None),
@@ -491,6 +497,7 @@ impl Pending {
             key: quad_key(&base.key),
             asked: AtomicU64::new(u64::MAX),
             warmed: AtomicBool::new(false),
+            later: AtomicU8::new(later::NO),
             slow: AtomicBool::new(false),
             #[cfg(feature = "diagnostics")]
             dropped: Mutex::new(None),
@@ -514,6 +521,9 @@ impl Pending {
         if self.computes() {
             return false;
         }
+        if let Some(keep) = later::keeps(self) {
+            return keep;
+        }
         let tier = self.preload_tier();
         if tier == TIER_PREDICTED {
             // Recheck at execution: live creation and replay can run far
@@ -521,6 +531,13 @@ impl Pending {
             return prediction_room(avail_memory_headroom(), crate::cardmem::fresh_figures())
                 && preload_allowed_for(tier);
         }
+        // On a new driver cache each of the rest is a compile: only with RAM to
+        // spare, or the world's first ones would wait behind them.
+        let tier = if tier == TIER_DRAWN && !self.runs_once() && super::entry::later(&self.key) {
+            TIER_NO_DEPTH_SHADOW
+        } else {
+            tier
+        };
         (tier != TIER_NONE && preload_allowed_for(tier))
             || (self.asked.load(Ordering::Relaxed) == u64::MAX && extra_retention(self.base.is_some()))
     }
@@ -586,6 +603,9 @@ impl Pending {
         // loaded from disk blobs into RAM at startup, eliminating multi-second
         // mid-gameplay draw-thread stalls.
         let keep_preload = self.should_preload_keep();
+        if !keep_preload {
+            later::left_out(self);
+        }
         // Lazy mode has no obligation to populate a blob for a prediction
         // refused under pressure. A concurrent draw still wins under QUEUE.
         if !keep_preload && self.preload_tier() == TIER_PREDICTED && lazy_pipelines()
@@ -596,7 +616,9 @@ impl Pending {
             return;
         }
         let is_compute = self.computes();
-        let warming = !is_compute && !keep_preload && self.asked.load(Ordering::Relaxed) == u64::MAX;
+        // (The world's first ones are made even so where the driver's cache is new.)
+        let warming = !is_compute && !keep_preload && self.asked.load(Ordering::Relaxed) == u64::MAX
+            && !super::entry::awaited(&self.key);
         #[cfg(feature = "diagnostics")]
         self.evidence.record_make(is_compute, keep_preload, warming, self.first_request_frame().is_some());
         let expected = if warming { super::manifest::expected(&self.key) } else { None };
@@ -755,6 +777,10 @@ impl Pending {
     /// Whether it is a compute pipeline.
     fn computes(&self) -> bool {
         matches!(self.shaders.as_slice(), [only] if only.stage == "compute")
+    }
+
+    fn runs_once(&self) -> bool {
+        self.shaders.iter().any(|s| runs_once(s))
     }
 
     fn culls(&self) -> bool {
@@ -1980,7 +2006,7 @@ pub(crate) fn created(p: Pending) -> Arc<Pending> {
     });
     CREATED[usize::from(p.computes())].fetch_add(1, Ordering::Relaxed);
     let p = shared(p);
-    if !p.computes() && prior_draws().contains(p.key()) {
+    if !p.computes() && (prior_draws().contains(p.key()) || super::entry::awaited(p.key())) {
         p.mark_preload_drawn();
     } else if plan.cuts {
         mark_prediction(&p, lazy, true, false, &CUTS);
@@ -2381,15 +2407,18 @@ pub fn wait_until_all_made() {
     feeder();
     set_worker_phase(&AT_PHASES, true);
     sync_driver_compiler_priority(true);
+    crate::driver_threads::sync(true);
     while phases_pending(&LISTING, &WAITING) {
         std::thread::sleep(Duration::from_millis(50));
     }
     set_worker_phase(&AT_PHASES, false);
     sync_driver_compiler_priority(false);
+    crate::driver_threads::sync(bulk_building());
     if let Some(h) = crate::host::host() {
         crate::host::apply_background_mode(h);
     }
     super::shed_dxil();
+    later::phases_built();
     let held_ms = began.elapsed().as_millis() as u64;
     super::blobs::report_cache_reuse("render phases");
     tracing::info!(
@@ -2740,6 +2769,7 @@ fn progress(baseline: ProgressCounts) {
                 if hold && !phases_pending(&LISTING, &WAITING) && since.elapsed() >= HOLD_EMPTY {
                     end_startup();
                     sync_driver_compiler_priority(false);
+                    crate::driver_threads::sync(false);
                     super::blobs::startup_drained();
                     tracing::info!(
                         made,
@@ -2756,6 +2786,9 @@ fn progress(baseline: ProgressCounts) {
                     batch_from = FINISHED.load(Ordering::Relaxed);
                     if shown.take().is_some() {
                         crate::overlay::hide_top();
+                    }
+                    if !phases_pending(&LISTING, &WAITING) && !AT_PHASES.load(Ordering::Relaxed) {
+                        later::tick();
                     }
                     continue;
                 }
@@ -3313,7 +3346,7 @@ fn start(p: &Arc<Pending>, priority: u8) {
 fn in_world_worker_cap() -> usize {
     static CAP: OnceLock<usize> = OnceLock::new();
     *CAP.get_or_init(|| {
-        let logical = std::thread::available_parallelism().map_or(4, |n| n.get());
+        let logical = larp_core::processors().map_or(4, |n| n.get());
         let default = (logical / 6).clamp(1, 3);
         std::env::var("LARP_IN_WORLD_PIPELINE_WORKERS")
             .ok()
@@ -3326,7 +3359,7 @@ fn in_world_worker_cap() -> usize {
 fn in_world_requested_cap() -> usize {
     static CAP: OnceLock<usize> = OnceLock::new();
     *CAP.get_or_init(|| {
-        let logical = std::thread::available_parallelism().map_or(4, |n| n.get());
+        let logical = larp_core::processors().map_or(4, |n| n.get());
         (logical / 3).clamp(2, 3).max(in_world_worker_cap())
     })
 }
@@ -3621,7 +3654,7 @@ fn admission_enabled(raw: Option<&str>) -> bool {
 /// Also returns the most workers a warm start may run ([`warm_ceiling`]) and
 /// what [`Queue::finish_spawning`] starts the [`Admission`] with.
 fn worker_count() -> (WorkerPlan, Option<usize>, Option<Fit>) {
-    let logical = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let logical = larp_core::processors().map_or(4, |n| n.get());
     let ram_gib = total_ram_gib();
     let env_val = std::env::var("LARP_PIPELINE_WORKERS")
         .or_else(|_| std::env::var("LARP_PRELOAD_THREADS"))
@@ -4247,7 +4280,7 @@ fn workers() -> bool {
         QUEUE.lock().unwrap_or_else(|e| e.into_inner()).finish_spawning(fit, started);
         let (in_world_cap, requested_cap) =
             plan.in_world_limits(started, in_world_worker_cap(), in_world_requested_cap());
-        let logical = std::thread::available_parallelism().map_or(4, |n| n.get());
+        let logical = larp_core::processors().map_or(4, |n| n.get());
         tracing::info!(in_world_cap, requested_cap, logical, "host pipeline workers: in-world concurrency cap");
         let pool = Pool { plan, ceiling, started, prebind };
         let warm = WARM_START.lock().unwrap_or_else(|e| e.into_inner()).pool_started(pool);
@@ -4283,6 +4316,8 @@ fn spawn_worker(
                 let bulk = bulk_building();
                 sync_worker_priority(bulk, &mut current_bulk);
                 if !bulk {
+                    crate::driver_threads::sync(false);
+                    crate::host::background_action();
                     sync_driver_compiler_priority(false);
                 }
                 let asked = Instant::now();
@@ -4292,6 +4327,7 @@ fn spawn_worker(
                 };
                 job.prepare();
                 worker_makes(&job.p, asked, job.requested, |p| p.make(prebind_on_worker));
+                later::note(&job.p);
             }
         });
     spawned

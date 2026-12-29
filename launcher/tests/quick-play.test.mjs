@@ -24,11 +24,11 @@ async function open(startupStatus, duringLoad = []) {
     async setLanguage() {
       for (const payload of duringLoad) listeners.get('process-status')({ payload })
     },
-    startNews() {}, tab: 'Play', telemetry: {}, window: { addEventListener() {}, setTimeout() {} },
+    startNews() {}, askForReports() {}, reportCrash() {}, tab: 'Play', telemetry: {}, window: { addEventListener() {}, setTimeout() {} },
     mountShell() {}, startBootSplash() {}, playBrandIntro() {}, wireEvents() {}, applyThemeToDocument() {}, applyUiScale() {},
     renderPane() { mounted = true }, syncWindowMaxState() {}, drawUpdateUi() {},
     refreshReady() {}, refreshMods() {}, refreshSaveSources() {}, refreshSettings() {}, refreshBindings() {}, refreshSetup() {},
-    async detectHardware() {}, resetLiveMetrics() {},
+    async detectHardware() {}, resetLiveMetrics() {}, resetModSummary() {},
     setNotice(text, error, actions) { notices.push({ text, error, actions }) },
     updateChrome() {
       assert.ok(mounted && listeners.has('update-progress'))
