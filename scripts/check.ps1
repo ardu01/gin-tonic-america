@@ -49,8 +49,9 @@ try {
         $skip = @(if ($Hosted) {
             '--'
             foreach ($test in @(
-                'resource::idle::tests::default_off_skips_stamps'
-                'resource::idle::tests::only_noted_idle_copies_lower_and_next_use_raises_once'
+                'resource::idle::tests::opt_out_skips_stamps'
+                'resource::idle::tests::default_on_lowers_across_calm_and_pressure_windows_and_raises_on_next_draw'
+                'resource::idle::tests::tight_budget_sweep_uses_pressure_window'
                 'resource::placed_unmap_tests::last_anchor_detaches_views_and_tick_reaps_after_copy_release'
                 'rr::tests::gather_clears_stale_gap_even_when_rr_is_off'
             )) { '--skip'; $test }
