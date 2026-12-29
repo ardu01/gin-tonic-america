@@ -148,7 +148,7 @@ fn native_argv_environment_checks_and_fallback() {
                 if kind == Kind::Shaders {
                     assert_eq!(a[1], "prepare-shaders");
                     assert_eq!(a[2], mapped(&c.paths.game_dir));
-                    assert_eq!(&a[3..5], ["--console", "series-s"]);
+                    assert_eq!(&a[3..5], ["--console", c.launch.console.as_str()]);
                     assert_eq!(a[5..], *prepare_args(mode));
                     let report = RunReport {
                         exit: out.status,
@@ -183,7 +183,7 @@ fn native_argv_environment_checks_and_fallback() {
                     assert_eq!(a[2], mapped(&ctx.game));
                     assert_eq!(
                         &a[3..],
-                        ["--execute", "--console", "series-s", "--", "-skipToIIS"]
+                        ["--execute", "--console", c.launch.console.as_str(), "--", "-skipToIIS"]
                     );
                 }
                 let env = fs::read_to_string(root.join("record.env")).unwrap();
