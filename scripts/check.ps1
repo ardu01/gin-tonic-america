@@ -13,7 +13,8 @@ the Tauri workspace. Full (the default) runs both.
 .PARAMETER Hosted
 For GitHub's machines. Leaves out the tests that need a D3D12 device, and the
 shader byte comparison, because their DXC is not the release one. Packaging
-still checks those bytes.
+still checks those bytes. Runs the raw reflection tests one at a time, as
+the software adapter there crashes when several of them share it.
 .EXAMPLE
 .\scripts\check.ps1 -Scope Runtime
 .EXAMPLE
@@ -54,6 +55,13 @@ try {
                 'resource::idle::tests::tight_budget_sweep_uses_pressure_window'
                 'resource::placed_unmap_tests::last_anchor_detaches_views_and_tick_reaps_after_copy_release'
                 'rr::tests::gather_clears_stale_gap_even_when_rr_is_off'
+                'rrraw::distance::tests::rrraw_distance_accepts_interleaved_notes_for_both_consuming_frames'
+                'rrraw::distance::tests::rrraw_distance_can_record_before_the_boot_producer'
+                'rrraw::distance::tests::rrraw_distance_fill_rejects_bad_normals_and_maps_sky'
+                'rrraw::distance::tests::rrraw_distance_future_draw_cannot_impersonate_the_current_clock'
+                'rrraw::distance::tests::rrraw_distance_gpu_readback_is_fenced_and_tags_the_token'
+                'rrraw::distance::tests::rrraw_distance_gpu_stamp_rejects_stale_frame_and_wrong_jitter'
+                'rrraw::guides::specular_motion::tests::rrraw_camera_motion_reprojects_reflector_and_keeps_rough_primary_motion'
             )) { '--skip'; $test }
         })
         Invoke-Check $cargo (@(
@@ -61,7 +69,10 @@ try {
             '-p', 'larp-core', '-p', 'larp-loader', '-p', 'larp-pipeline', '-p', 'larp-formats',
             '-p', 'larp-deflate', '-p', 'larp-opus',
             '-p', 'larp-gpu', '-p', 'larp-shader', '-p', 'larp-hle', '-p', 'larp-game', '-p', 'larp-ultrawide'
-        ) + $skip)
+        ) + $skip + @(if ($Hosted) { '--skip'; 'rrraw::' }))
+        if ($Hosted) {
+            Invoke-Check $cargo (@('test', '--locked', '--lib', '-p', 'larp-gpu') + $skip + @('--test-threads=1', 'rrraw::'))
+        }
         Invoke-Check $cargo @('test', '--locked', '-p', 'larp')
 
         # The CLI build normally populates target/shader-replace. Skip only
