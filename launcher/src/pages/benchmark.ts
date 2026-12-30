@@ -131,13 +131,24 @@ function blocked(): string {
   }
   if (state.process?.active && state.process.kind === 'shaders') return t('Wait for shader preparation to finish.')
   if (isBusyProcess()) return t('Close the game before starting VIrage.')
-  const cached = page.history.cacheReady && page.historyCacheDir === state.config.paths.cacheDir
+  // Normal shader shards never qualify a prepared Native generation.
+  const cached = state.config.launch.renderer !== 'native' && page.history.cacheReady && page.historyCacheDir === state.config.paths.cacheDir
   if (!shadersReady() && !cached) return t(SHADERS_FIRST)
   return ''
 }
 
 function number(value: number): string {
   return value.toLocaleString(getLanguage(), { maximumFractionDigits: 2 })
+}
+
+function gigabytes(mebibytes: number): string {
+  return (mebibytes / 1024).toLocaleString(getLanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' GB'
+}
+
+/** The highest video memory use of the runs that recorded it. */
+function peakVram(runs: readonly BenchmarkRun[]): string {
+  const peaks = runs.flatMap(run => (run.vram ? [run.vram.peakMb] : []))
+  return peaks.length ? gigabytes(Math.max(...peaks)) : '—'
 }
 
 function date(seconds: number): string {
@@ -187,8 +198,18 @@ function variantName(index: number): string {
   return index === 0 ? t('Current settings') : t('Variant {0}', index)
 }
 
+// Runs saved before renderer selection always used Legacy.
+function rendererName(renderer?: string): string {
+  return renderer === 'native' ? t('Native') : t('Legacy')
+}
+
 function comparable(run: BenchmarkRun): run is Measured {
   return run.status === 'complete' && !run.warmup && !!run.trackHash && run.summary !== null
+}
+
+/** VIrage 1.0 measures the game's own frames, and earlier versions what was presented. */
+function sameMeasure(a: BenchmarkRun, b: BenchmarkRun): boolean {
+  return a.virage.split('.')[0] === b.virage.split('.')[0]
 }
 
 function selectedRuns(): BenchmarkRun[] {
@@ -198,12 +219,14 @@ function selectedRuns(): BenchmarkRun[] {
 function selectable(run: BenchmarkRun): boolean {
   const first = selectedRuns()[0]
   return page.selected.includes(run.id) ||
-    (comparable(run) && page.selected.length < MAX_SELECTION && (!first || first.trackHash === run.trackHash))
+    (comparable(run) && page.selected.length < MAX_SELECTION && (!first || (first.trackHash === run.trackHash && sameMeasure(first, run))))
 }
 
 function unavailableReason(run: BenchmarkRun): string {
   if (!comparable(run)) return t('Only finished runs can be compared.')
   if (page.selected.length >= MAX_SELECTION) return t('Select at most 3 runs.')
+  const first = selectedRuns()[0]
+  if (first && !sameMeasure(first, run)) return t('This run was measured with another version of VIrage.')
   return t('This run used another track.')
 }
 
@@ -212,7 +235,7 @@ function reportRuns(): Measured[] | undefined {
   const chosen = selectedRuns()
   const runs = chosen.filter(comparable)
   const first = runs[0]
-  return first && runs.length >= 1 && runs.length === chosen.length && runs.every(run => run.trackHash === first.trackHash)
+  return first && runs.length >= 1 && runs.length === chosen.length && runs.every(run => run.trackHash === first.trackHash && sameMeasure(first, run))
     ? runs
     : undefined
 }
@@ -334,15 +357,33 @@ function renderLatest(): string {
     return `<tr><th scope="row">${esc(variantName(id))}</th><td>${runs.length}</td>
       <td>${number(mean(runs.map(run => run.summary.fps_mean)))}</td>
       <td>${number(mean(runs.map(run => run.summary.frametime_p95_ms)))}</td>
-      <td>${number(mean(runs.map(run => run.summary.frametime_p99_ms)))}</td></tr>`
+      <td>${number(mean(runs.map(run => run.summary.frametime_p99_ms)))}</td>
+      <td>${peakVram(runs)}</td></tr>`
   }).join('')
   return `<section class="card">
-    <div class="card-head"><h2 class="card-title">${tx('Latest series')}</h2></div>
+    <div class="card-head"><h2 class="card-title">${tx('Latest series')} · ${esc(rendererName(latest[0].settings.renderer))}</h2></div>
     <div class="bench-table-wrap"><table class="bench-table">
-      <thead><tr><th>${tx('Configuration')}</th><th>${tx('Runs')}</th><th>FPS</th><th>p95 (ms)</th><th>p99 (ms)</th></tr></thead>
+      <thead><tr><th>${tx('Configuration')}</th><th>${tx('Runs')}</th><th>FPS</th><th>p95 (ms)</th><th>p99 (ms)</th><th>${tx('Peak VRAM')}</th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>
   </section>`
+}
+
+/** Commands that rebuild Windows' performance counters. */
+const REBUILD_COUNTERS = ['C:\\Windows\\System32\\lodctr.exe /R', 'C:\\Windows\\SysWOW64\\lodctr.exe /R', 'winmgmt /resyncperf']
+
+/** A failed run's message, with what helps when VIrage gets no load figures from Windows or the PC is too busy. */
+function renderFailure(message: string, attributes = '', busy: BenchmarkRun['busy'] = []): string {
+  const counters = /Windows load counters (?:stopped responding|unavailable)/.test(message)
+  const loaded = /Background (?:CPU|GPU)|background load/.test(message)
+  // Only a closed window ends the game with exit code 0. A crash leaves another code.
+  const closed = /exited during \w+ \(0\)/.test(message)
+  return `<p class="bench-error"${attributes}>${esc(backendText(message))}</p>
+    ${counters ? `<p>${tx('Windows did not report the PC’s load in time. Restart the PC and run the benchmark again. If it still fails, rebuild the Windows performance counters: open Command Prompt as administrator, run these commands one at a time, then restart the PC.')}</p>
+    <pre class="bench-commands" dir="ltr">${REBUILD_COUNTERS.map(esc).join('\n')}</pre>` : ''}
+    ${loaded ? `<p>${tx('Other programs used too much of the PC. The benchmark needs them below 15% of the processor and 20% of the graphics card. Close browsers, recorders, launchers and downloads, wait a minute after starting the PC and run it again.')}</p>` : ''}
+    ${closed ? `<p>${tx('The game window was closed during the benchmark. The benchmark closes the game by itself when it is done, so leave the PC alone until then and run it again.')}</p>` : ''}
+    ${loaded && busy.length ? `<p>${tx('Busiest programs: {0}', busy.map(b => `${b.name} (${b.percent}%)`).join(', '))}</p>` : ''}`
 }
 
 function renderDetail(run: BenchmarkRun): string {
@@ -355,11 +396,11 @@ function renderDetail(run: BenchmarkRun): string {
           <td>${pass.summary ? number(pass.summary.frametime_p99_ms) : '—'}</td></tr>`).join('')}</tbody>
       </table>`
     : ''
-  return `<tr class="bench-detail" id="bench-run-${esc(run.id)}"><td colspan="7"><div class="bench-detail-body">
-    <p>${esc(run.adapter ?? t('Unknown graphics card'))} · GIN TONIC AMERICA ${esc(run.launcher)} · VIrage ${esc(run.virage)}</p>
+  return `<tr class="bench-detail" id="bench-run-${esc(run.id)}"><td colspan="8"><div class="bench-detail-body">
+    <p>${esc(rendererName(run.settings.renderer))} · ${esc(run.adapter ?? t('Unknown graphics card'))} · GIN TONIC AMERICA ${esc(run.launcher)} · VIrage ${esc(run.virage)}</p>
     ${run.duration !== null ? `<p>${tx('Duration: {0} s', run.duration)}</p>` : ''}
-    ${run.message ? `<p class="bench-error">${esc(backendText(run.message))}</p>` : ''}
-    <dl class="bench-facts">${SAVED.map(([key, label]) => `<dt>${tx(label)}</dt><dd>${run.settings[key] ? esc(displayValue(key, run.settings[key])) : '—'}</dd>`).join('')}</dl>
+    ${run.message ? renderFailure(run.message, '', run.busy) : ''}
+    <dl class="bench-facts">${run.vram ? `<dt>${tx('Peak VRAM')}</dt><dd>${gigabytes(run.vram.peakMb)} / ${gigabytes(run.vram.budgetMb)}</dd>` : ''}${SAVED.map(([key, label]) => `<dt>${tx(label)}</dt><dd>${run.settings[key] ? esc(displayValue(key, run.settings[key])) : '—'}</dd>`).join('')}</dl>
     ${passes}
     <div class="bench-actions">
       <button type="button" class="btn sm" data-bench-folder="${esc(run.id)}">${tx('Open folder')}</button>
@@ -381,9 +422,10 @@ function renderHistory(): string {
         aria-label="${esc(name)}"${can ? '' : ` disabled title="${esc(unavailableReason(run))}"`}>${icons.check}</button></td>
       <td>${esc(date(run.started))}</td>
       <td>${esc(trackName(run.track))}</td>
-      <td>${esc(variantName(run.variant))} · ${run.warmup ? tx('Warm-up') : run.repeat}</td>
+      <td>${esc(rendererName(run.settings.renderer))} · ${esc(variantName(run.variant))} · ${run.warmup ? tx('Warm-up') : run.repeat}</td>
       <td>${tx(STATUS[run.status] ?? 'Interrupted')}</td>
       <td>${run.summary ? number(run.summary.fps_mean) : '—'}</td>
+      <td>${peakVram([run])}</td>
       <td><button type="button" class="bench-toggle bench-detail-toggle" id="bench-details-${esc(run.id)}" data-bench-detail="${esc(run.id)}" aria-expanded="${open}"
         aria-controls="bench-run-${esc(run.id)}">${chevron(open)}${tx('Details')}</button></td>
     </tr>${open ? renderDetail(run) : ''}`
@@ -392,7 +434,7 @@ function renderHistory(): string {
     ? `<p class="setting-desc bench-hint">${tx('Select 1 to 3 finished runs of the same track.')}</p>
       <div class="bench-table-wrap bench-history" id="bench-history"><table class="bench-table">
         <thead><tr><th><span class="visually-hidden">${tx('Compare')}</span></th><th>${tx('Date')}</th><th>${tx('Track')}</th>
-          <th>${tx('Configuration')}</th><th>${tx('Status')}</th><th>FPS</th><th>${tx('Details')}</th></tr></thead>
+          <th>${tx('Configuration')}</th><th>${tx('Status')}</th><th>FPS</th><th>${tx('Peak VRAM')}</th><th>${tx('Details')}</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
       ${page.reportError && !page.report ? `<p class="bench-error" role="alert">${esc(page.reportError)}</p>` : ''}
@@ -422,7 +464,7 @@ function renderStatus(reason: string, busy: boolean): string {
   return `<section class="side-card bench-status"${shaders ? ' data-kind="shaders"' : ''}>
     ${shaders ? `<h2>${icons.shaders}${tx('Prepare shaders')}</h2>` : ''}
     ${blockedNote ? `<p role="status">${esc(reason)}</p>` : ''}
-    ${page.error ? `<p class="bench-error" role="alert">${esc(backendText(page.error))}</p>` : ''}
+    ${page.error ? renderFailure(page.error, ' role="alert"', page.history.runs[0]?.busy) : ''}
     ${shaders ? `<button type="button" class="btn primary" data-process="shaders">${icons.shaders}${tx('Prepare shaders')}</button>` : ''}
   </section>`
 }
@@ -442,10 +484,10 @@ function renderBenchmark(): string {
   return `<div class="runtimes-stack bench-page">
     <div class="page-head bench-head">
       <button type="button" class="bench-brand" data-bench-link title="${brand} · GitHub · GPLv3+"><img src="${virageIcon}" alt="" width="52" height="52"></button>
-      <div><h1 id="bench-title">${tx('Benchmark')}</h1><button type="button" class="bench-link" data-bench-link>${brand} · The VIrage Team · GPLv3+</button></div>
+      <div><h1 id="bench-title">${tx('Benchmark')} · ${esc(rendererName(state.config.launch.renderer))}</h1><button type="button" class="bench-link" data-bench-link>${brand} · The VIrage Team · GPLv3+</button></div>
       <div class="bench-actions">${head}</div>
     </div>
-    ${version && !busy && !page.history.virageInstalled ? `<p class="setting-desc">${tx('First run downloads VIrage (~6.4 MB) from GitHub.')}</p>` : ''}
+    ${version && !busy && !page.history.virageInstalled ? `<p class="setting-desc">${tx('First run downloads VIrage (~9.5 MB) from GitHub.')}</p>` : ''}
     ${status ? `<div class="page-cols"><div class="page-main bench-main">${options}</div><div class="bench-aside">${status}</div></div>` : `<div class="bench-main">${options}</div>`}
     ${renderLatest()}
     ${renderHistory()}
@@ -490,7 +532,9 @@ async function generate(): Promise<void> {
       track: trackName(runs[0].track),
       metrics: [t('Average FPS'), t('FPS at p95'), t('FPS at p99')],
       name: run => variantName(run.variant) + ' · ' + run.repeat,
+      renderer: run => rendererName(run.settings.renderer),
       number,
+      vram: run => (run.vram ? `VRAM  ${gigabytes(run.vram.peakMb)}` : ''),
       settings: run => SAVED.slice(0, 8).filter(([key]) => key in run.settings).map(([key, label]) =>
         `${t(label)}${getLanguage() === 'fr' ? '\u00a0: ' : ': '}${displayValue(key, run.settings[key] ?? 'default')}`),
     })

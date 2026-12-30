@@ -18,6 +18,12 @@ export const settingCopy: Record<string, SettingCopy> = {
     description: 'The console version the game’s graphics start from. Series X adds detail over Series S.',
     impact: { GPU: 2, VRAM: 3 },
   },
+  renderer: {
+    label: 'Renderer',
+    description:
+      'Native draws straight from the game’s own data, which can give more FPS. It works best on Windows 11 with Resizable BAR. Path tracing does not work with it yet, and some other settings have no effect. Your saves are backed up before it starts.',
+    tag: 'Experimental',
+  },
   upscaler: {
     label: 'Upscaling',
     description:
@@ -67,7 +73,7 @@ export const settingCopy: Record<string, SettingCopy> = {
   reflex: {
     label: 'NVIDIA Reflex',
     description:
-      'Reduces input latency by keeping the CPU from queuing frames ahead of the GPU. Boost also holds GPU clocks high, at the cost of more power.',
+      'Reduces input latency by keeping the CPU from queuing frames ahead of the GPU. Boost also holds GPU clocks high, at the cost of more power. Auto is on with the Legacy renderer and off with Native, where off runs smoother.',
     impact: { Latency: 3 },
   },
   frame_warp: {
@@ -172,7 +178,7 @@ export const settingCopy: Record<string, SettingCopy> = {
   },
   frame_rate: {
     label: 'Frame rate limit',
-    description: 'A steady lower limit feels smoother than an unstable higher frame rate. 120 adds CPU load.',
+    description: 'Auto limits to 60 FPS. A steady lower limit feels smoother than an unstable higher one. 120 adds CPU load.',
     impact: { CPU: 2 },
   },
   frame_pacing: {
@@ -206,6 +212,16 @@ export const settingCopy: Record<string, SettingCopy> = {
   first_person_key: { label: 'First-person key' },
   panel_key: { label: 'Performance overlay key' },
   perf_alerts: { label: 'Performance alerts' },
+  pathTracing: {
+    label: 'Path tracing',
+    description:
+      'Traces sunlight, lamps, reflections and bounced light with rays. Very heavy: expect a large FPS drop. Needs an NVIDIA RTX card and the Legacy renderer. DLSS and Ray Reconstruction are switched on for it, frame generation off. In the game, F1 opens its menu and F3 switches it on and off.',
+  },
+  resizableBar: {
+    label: 'Resizable BAR',
+    description:
+      'Lets the processor write straight into the graphics card’s memory. Turn it off if the game crashes or stutters with it.',
+  },
   hidePipelineBanner: {
     label: 'Shader progress bar',
     description: 'Shows progress while the game compiles shaders in the background.',
@@ -281,7 +297,7 @@ export const settingCopy: Record<string, SettingCopy> = {
   skipIntro: { label: 'Skip intro videos' },
   first_person: {
     label: 'First-person view',
-    description: 'Plays on foot and in vehicles from first person. F7 switches views in game.',
+    description: 'Everywhere, or only while you are in a vehicle. Press F7 to toggle.',
   },
   first_person_fov: { label: 'First-person field of view' },
   steadierSound: {
@@ -313,10 +329,14 @@ export const settingCopy: Record<string, SettingCopy> = {
   longPage: { label: 'One long page', description: 'Scroll from one page to the next. Turn off for separate pages.' },
   playPage: { label: 'Play page', description: 'Turn off to hide it. The Play button stays in the bar at the bottom of the other pages.' },
   clearNews: {
-    label: 'Clear New tags on exit',
-    description: 'New and Updated mark options that an update added or changed. Turn off to keep the marks.',
+    label: 'Clear New and Updated tags on exit',
+    description: 'New and Updated mark options that an update added or changed. Search for either word to list them. Turn off to keep the marks.',
   },
   rememberWindowState: { label: 'Remember window size' },
+  crashReports: {
+    label: 'Send crash reports',
+    description: 'After a crash, sends a report with your PC’s parts, your settings and the log to the developers. Names and paths are removed.',
+  },
   playtime: {
     label: 'Total playtime',
     description: 'Counts time in games started here, including menus and pauses.',

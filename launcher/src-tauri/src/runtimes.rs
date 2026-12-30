@@ -13,6 +13,8 @@ use tauri::{AppHandle, Emitter};
 use tempfile::NamedTempFile;
 use zip::ZipArchive;
 
+use crate::transfer::download_error;
+
 const MAX_DOWNLOAD: u64 = 512 * 1024 * 1024;
 const MAX_MEMBER: u64 = 192 * 1024 * 1024;
 const NR_DLL: &str = "nvngx_dlssnr.dll";
@@ -67,6 +69,17 @@ enum Source {
     Files {
         base: &'static str,
     },
+}
+
+/// Files an earlier launcher installed. A newer version replaces them like a
+/// missing file; a file the player put there themselves is never one of these.
+const SUPERSEDED: &[&str] = &[
+    // MFGUnlocker.dll 1.7.3
+    "ae31d1d40ad47c017e7a61c94b40ee828475ebc544bf4a84711c70b7fa46db7c",
+];
+
+fn superseded(actual: &str) -> bool {
+    SUPERSEDED.iter().any(|old| old.eq_ignore_ascii_case(actual))
 }
 
 struct Package {
@@ -369,17 +382,17 @@ const PACKAGES: &[Package] = &[
     },
     Package {
         id: "mfg",
-        title: "Universal MFG-Unlocker 1.7.3",
+        title: "Universal MFG-Unlocker 1.8.1",
         detail: "Enables DLSS frame generation on RTX 20, 30 and 40 series cards.",
         folder: "mfg",
         source: Source::Archive {
-            url: "https://github.com/dashdogy/MFG-Unlocker/releases/download/v1.7.3/MFGUnlocker-v1.7.3.zip",
-            pin: Some("004a22747fd00aa0ea906b5d9a6f2f7ef35578631b7f3849da73cba811cd1222"),
+            url: "https://github.com/dashdogy/MFG-Unlocker/releases/download/v1.8.1/MFGUnlocker-v1.8.1.zip",
+            pin: Some("76c935760981f9870f63d5d0295ae75d4eeb69c97ccc6bdfc32fcdfab414fd1a"),
         },
         members: &[Member::new(
             "MFGUnlocker.dll",
             "MFGUnlocker.dll",
-            "ae31d1d40ad47c017e7a61c94b40ee828475ebc544bf4a84711c70b7fa46db7c",
+            "9e2173a119684b0352f3390cd762905239ffcc23ad52b1011949700c5d1e8fa7",
         )],
     },
 ];
@@ -478,13 +491,19 @@ fn status(root: &Path, package: &Package) -> Status {
         let file = dir.join(member.name);
         if !file.is_file() {
             missing.push(member.name);
-        } else if !File::open(file)
-            .ok()
-            .and_then(|file| hash(file, member.size_limit()).ok())
-            .is_some_and(|actual| actual.eq_ignore_ascii_case(member.sha256))
-        {
-            mismatched.push(member.name);
+            continue;
         }
+        match File::open(file).ok().and_then(|file| hash(file, member.size_limit()).ok()) {
+            Some(actual) if actual.eq_ignore_ascii_case(member.sha256) => {}
+            Some(actual) if superseded(&actual) => missing.push(member.name),
+            _ => mismatched.push(member.name),
+        }
+    }
+    // Nothing runs a license or notice. On its own it is no reason to call a
+    // package missing or changed. An install still brings it with the rest.
+    if missing.iter().chain(&mismatched).all(|name| name.ends_with(".txt")) {
+        missing.clear();
+        mismatched.clear();
     }
     let status = if !missing.is_empty() {
         State::Missing
@@ -524,37 +543,6 @@ pub fn list(root: Option<&Path>) -> Vec<Status> {
             }
         })
         .collect()
-}
-
-// reqwest's outer display often contains only the URL. Classify the causes
-// without sending network details or URL parameters to the UI (#819).
-fn transfer_problem(error: &(dyn std::error::Error + 'static)) -> String {
-    let mut cause = Some(error);
-    let mut connection = false;
-    while let Some(err) = cause {
-        if let Some(request) = err.downcast_ref::<reqwest::Error>() {
-            if let Some(code) = request.status() {
-                return format!("HTTP error {}.", code.as_u16());
-            }
-            if request.is_timeout() {
-                return "Connection timed out.".into();
-            }
-            connection |= request.is_connect();
-        } else {
-            let text = err.to_string().to_ascii_lowercase();
-            if text.contains("certificate") || text.contains("unknownissuer") {
-                return "Certificate verification failed.".into();
-            }
-            if text.contains("dns") || text.contains("failed to lookup address") {
-                return "DNS lookup failed.".into();
-            }
-            if err.downcast_ref::<std::io::Error>().is_some_and(|e| e.kind() == std::io::ErrorKind::TimedOut) {
-                return "Connection timed out.".into();
-            }
-        }
-        cause = err.source();
-    }
-    if connection { "Connection failed." } else { "Network request failed." }.into()
 }
 
 #[derive(Debug)]
@@ -607,9 +595,7 @@ fn download(
     name: &str,
     batch: &InstallBatch,
 ) -> Result<NamedTempFile> {
-    let problem = |error: &reqwest::Error| {
-        anyhow::anyhow!("Could not download {}. {}", package.title, transfer_problem(error))
-    };
+    let problem = |error: reqwest::Error| download_error(package.title, &error);
     // Cancel even a stalled connection/read. Dropping the future also drops its
     // temporary file. Disk work runs on the existing blocking installer thread.
     let transfer = async {
@@ -619,7 +605,7 @@ fn download(
             .timeout(batch.remaining()?);
         let mut response = request.send().await
             .and_then(reqwest::Response::error_for_status)
-            .map_err(|error| problem(&error))?;
+            .map_err(problem)?;
         let total = response.content_length();
         let limit = package.download_limit();
         ensure!(total.is_none_or(|bytes| bytes <= limit), "{name} exceeds the download size limit");
@@ -627,7 +613,7 @@ fn download(
         let mut bytes = 0;
         let mut last = Instant::now();
         report(name, 0, total);
-        while let Some(chunk) = response.chunk().await.map_err(|error| problem(&error))? {
+        while let Some(chunk) = response.chunk().await.map_err(problem)? {
             batch.remaining()?;
             bytes += chunk.len() as u64;
             ensure!(bytes <= limit, "{name} exceeds the download size limit");
@@ -723,7 +709,7 @@ fn install_member(
     let backup = match file.persist_noclobber(destination) {
         Ok(_) => None,
         Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => {
-            if automatic {
+            if automatic && !File::open(destination).ok().and_then(|f| hash(f, MAX_MEMBER).ok()).is_some_and(|h| superseded(&h)) {
                 return Ok(());
             }
             let metadata = fs::symlink_metadata(destination)?;
@@ -1041,6 +1027,20 @@ mod tests {
     }
 
     #[test]
+    fn the_unlockers_earlier_version_counts_as_missing_and_is_not_the_current_one() {
+        let mfg = lookup("mfg").unwrap();
+        for member in PACKAGES.iter().flat_map(|p| p.members) {
+            assert!(!superseded(member.sha256), "{} is current", member.name);
+        }
+        assert!(superseded("AE31D1D40AD47C017E7A61C94B40EE828475EBC544BF4A84711C70B7FA46DB7C"));
+        // Any other file is the player's own.
+        let temp = tempfile::tempdir().unwrap();
+        fs::create_dir(temp.path().join("mfg")).unwrap();
+        fs::write(temp.path().join("mfg/MFGUnlocker.dll"), b"player").unwrap();
+        assert!(status(temp.path(), mfg).status == State::Installed);
+    }
+
+    #[test]
     fn a_dll_created_during_transfer_is_only_replaced_by_manual_repair() {
         let temp = tempfile::tempdir().unwrap();
         let member = &TEST_MEMBERS[1];
@@ -1168,16 +1168,6 @@ mod tests {
     }
 
     #[test]
-    fn download_errors_show_a_stable_reason_without_network_details() {
-        use std::io::{Error, ErrorKind};
-        let tls = Error::other(Error::other("invalid peer certificate: UnknownIssuer"));
-        assert_eq!(transfer_problem(&tls), "Certificate verification failed.");
-        assert_eq!(transfer_problem(&Error::other("DNS error for private-host")), "DNS lookup failed.");
-        assert_eq!(transfer_problem(&Error::from(ErrorKind::TimedOut)), "Connection timed out.");
-        assert_eq!(transfer_problem(&Error::other("transport details")), "Network request failed.");
-    }
-
-    #[test]
     fn sdl_license_matches_get_runtimes_layout() {
         let temp = tempfile::tempdir().unwrap();
         let sdl = lookup("sdl").unwrap();
@@ -1195,6 +1185,27 @@ mod tests {
         let installed = status(temp.path(), sdl);
         assert!(installed.missing.is_empty());
         assert!(installed.mismatched.contains(&"sdl3-license.txt"));
+    }
+
+    #[test]
+    fn a_license_file_alone_never_changes_the_status() {
+        const ABC: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        const MEMBERS: &[Member] = &[Member::new("a.dll", "a.dll", ABC), Member::new("LICENSE.txt", "LICENSE.txt", ABC)];
+        let source = Source::Archive { url: "", pin: None };
+        let package = Package { id: "a", title: "", detail: "", folder: "", source, members: MEMBERS };
+        let temp = tempfile::tempdir().unwrap();
+        let seen = || {
+            let s = status(temp.path(), &package);
+            (s.status, s.missing, s.mismatched)
+        };
+        // An install still brings both.
+        assert!(seen() == (State::Missing, vec!["a.dll", "LICENSE.txt"], vec![]));
+        fs::write(temp.path().join("a.dll"), b"abc").unwrap();
+        assert!(seen() == (State::Verified, vec![], vec![]));
+        fs::write(temp.path().join("LICENSE.txt"), b"other line ends").unwrap();
+        assert!(seen() == (State::Verified, vec![], vec![]));
+        fs::write(temp.path().join("a.dll"), b"changed").unwrap();
+        assert!(seen() == (State::Installed, vec![], vec!["a.dll", "LICENSE.txt"]));
     }
 
     #[test]

@@ -19,7 +19,7 @@ function fixture() {
     config: { paths }, bindingsRevision: 0, bindingsQueue: Promise.resolve(), bindingsSaveTimer: undefined,
     bindingsState: undefined, bindingsSource: undefined, bindingsLoading: false, bindingsError: undefined, capturingBind: null,
     tab: 'Settings', settingsTab: 'keybinds', savingCount: 0, structuredClone, t: String,
-    process: { active: true }, stopping: false, telemetry: {}, setNotice() {}, updateChrome() {}, renderPane() {}, refreshSettings() {}, refreshSaveSources() {},
+    process: { active: true }, stopping: false, telemetry: {}, resetModSummary() {}, setNotice() {}, updateChrome() {}, renderPane() {}, refreshSettings() {}, refreshSaveSources() {},
     el: id => id === 'kb-toolbar-path' ? toolbar : null,
     window: { clearTimeout() {} }, updateSyncPill() {}, flashSaved() {}, drawSettingsTabContent() {}, syncSettingsCounts() {},
     saveConfig() { saved.push(paths.bindings) }, reportSaveFailure(error) { state.failure = error },
@@ -99,6 +99,7 @@ test('a changed target blocks save and reset until a fresh load, without pinning
 
 test('Play ending reloads the F10 mapping before an unrelated edit', async () => {
   const { state } = fixture()
+  state.reportCrash = () => {}
   await state.refreshBindings()
   const calls = []
   state.invoke = (command, args) => {

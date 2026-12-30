@@ -92,6 +92,86 @@ jobs:
         run: .\scripts\tests\release-check.ps1
       - name: Verify mock playtest and rollback
         run: .\scripts\tests\stage-playtest.ps1
+      # Another DXC version compiles different bytes, and shipped_replacements
+      # refuses them (release.yml). Start from the files of the last release.
+      # Keep a released file whose source changed since only when this DXC
+      # compiles the old and the new source to the same bytes.
+      - name: Take the shader replacements of the last release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = gh release view --json tagName -q .tagName
+          if ($LASTEXITCODE -or -not $tag) { throw 'No earlier release' }
+          gh release download $tag -p gin-tonic-america-win64.zip -p SHA256SUMS.txt -D $env:RUNNER_TEMP
+          if ($LASTEXITCODE) { throw 'Download failed' }
+          $zip = Join-Path $env:RUNNER_TEMP 'gin-tonic-america-win64.zip'
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          if (-not (Select-String -Quiet -SimpleMatch $hash (Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt'))) { throw 'Wrong checksum' }
+          Expand-Archive $zip (Join-Path $env:RUNNER_TEMP 'last')
+          $from = Get-ChildItem (Join-Path $env:RUNNER_TEMP 'last') -Recurse -Directory -Filter shader-replace | Select-Object -First 1
+          New-Item -ItemType Directory -Force target | Out-Null
+          Copy-Item $from.FullName target\shader-replace -Recurse
+          # The build compiles a file again only when its source is newer.
+          Get-ChildItem target\shader-replace -Recurse -File | ForEach-Object { $_.LastWriteTime = Get-Date }
+          git fetch --no-tags --depth=1 origin "+refs/tags/${tag}:refs/tags/${tag}"
+          if ($LASTEXITCODE) { throw "Cannot fetch $tag" }
+          $changed = @(git diff --name-only $tag HEAD -- shaders)
+          if ($LASTEXITCODE) { throw "Cannot compare shaders/ with $tag" }
+          $names = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+          foreach ($path in $changed) {
+            if ($path -like 'shaders/replace/*' -or $path -match '\.(hlsli|h)$') {
+              [void]$names.Add([IO.Path]::GetFileName($path))
+            }
+          }
+          # A changed include changes every source that names it.
+          $sources = @(Get-ChildItem shaders\replace -File -Filter *.hlsl) +
+            @(Get-ChildItem shaders -Recurse -File -Include *.hlsli, *.h)
+          do {
+            $before = $names.Count
+            foreach ($file in $sources) {
+              if ($names.Contains($file.Name)) { continue }
+              $text = Get-Content -Raw -LiteralPath $file.FullName
+              if (@($names | Where-Object { $text.Contains($_) }).Count) { [void]$names.Add($file.Name) }
+            }
+          } while ($names.Count -ne $before)
+          git archive --format=zip -o "$env:RUNNER_TEMP\old.zip" $tag shaders
+          if ($LASTEXITCODE) { throw "Cannot read shaders/ of $tag" }
+          Expand-Archive "$env:RUNNER_TEMP\old.zip" "$env:RUNNER_TEMP\old"
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $dxc = (Get-ChildItem "$kits\*\x64\dxc.exe" | Sort-Object FullName -Descending | Select-Object -First 1).FullName
+          if (-not $dxc) { throw 'Release DXC unavailable' }
+          $profiles = @{ compute = 'cs_6_6'; pixel = 'ps_6_6'; vertex = 'vs_6_6'; mesh = 'ms_6_6' }
+          foreach ($name in $names) {
+            if ($name -notmatch '^([0-9a-f]{16}\.(compute|pixel|vertex|mesh))\.(\w+)$') { continue }
+            $stem, $stage, $kind = $Matches[1], $Matches[2], $Matches[3]
+            Remove-Item -LiteralPath "target\shader-replace\nvidia-od\$stem.dxil" -ErrorAction SilentlyContinue
+            if ($kind -ne 'hlsl') {
+              # The build copies a changed side file again.
+              Remove-Item -LiteralPath "target\shader-replace\$stem.$kind" -ErrorAction SilentlyContinue
+              continue
+            }
+            $old = Join-Path $env:RUNNER_TEMP "old\shaders\replace\$stem.hlsl"
+            $new = "shaders\replace\$stem.hlsl"
+            $oldOut = Join-Path $env:RUNNER_TEMP 'old.dxil'
+            $newOut = Join-Path $env:RUNNER_TEMP 'new.dxil'
+            $same = $false
+            if ((Test-Path -LiteralPath $old) -and (Test-Path -LiteralPath $new)) {
+              $flags = @('-nologo', '-T', $profiles[$stage], '-E', 'main', '-HV', '2021', '-O3', '-Qstrip_reflect')
+              $ErrorActionPreference = 'Continue'
+              & $dxc @flags $old -Fo $oldOut
+              $a = $LASTEXITCODE
+              & $dxc @flags $new -Fo $newOut
+              $b = $LASTEXITCODE
+              $ErrorActionPreference = 'Stop'
+              $same = !$a -and !$b -and (Get-FileHash $oldOut).Hash -eq (Get-FileHash $newOut).Hash
+            }
+            if ($same) {
+              Write-Host "${stem}: source changed since $tag, same bytes. Keeping the released file."
+            } else {
+              Write-Host "${stem}: source changed since $tag. Compiling it again."
+              Remove-Item -LiteralPath "target\shader-replace\$stem.dxil" -ErrorAction SilentlyContinue
+            }
+          }
       - name: Build shader replacements with the Windows SDK compiler
         run: |
           $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"

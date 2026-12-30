@@ -175,7 +175,7 @@ fn pipeline_keys() {
                 "fn folder()",
             )),
         ],
-        "2e907ba86cacda9d97b7773c93b73997076e1b01cc0fb788f06551921789b738",
+        "268339330e00d4fe86720ef814e5c9fd348f3378ac550498a0562c6f6172e416",
     );
     pin(
         "pipeline keys",
@@ -202,15 +202,20 @@ fn pipeline_keys() {
             section(HOST, "fn build(", "let make = |desc:"),
             section(HOST, "fn code_bytes", "\n#[cfg(test)]"),
         ],
-        "37ea12c865c11c3535d3e68d55b3ded42f715a1019eb735f65eace25d4f304be",
+        // With the path tracing's buffer in host.rs: a root parameter that only its passes get,
+        // and only with GIN_TONIC_PT_FULL=1 (`full_pt::takes_world`). Without it the keys are the same.
+        "2c2fdc9a7a9f1cd6df42cc4065c16432a8cab403a9c1bf0740b5b19ae16e1464",
     );
     // Include the conversion both to and from sampler words, as well as
     // the ordered table and the places appended to the serialized root.
     pin(
         "static sampler encoding",
         [section(SAMPLERS, "type Words =", "\n#[cfg(test)]")],
-        // The snapshot includes Wine priming (#3377). Native places and descriptor fields are unchanged.
-        "e627e777d017f6248386f11554199c4af3cb7c988aaa0f969c35b7ed230bae37",
+        // Includes Wine priming (#3377) and lock-free reads of primed places.
+        // The same generation, place order and per-run suffixes are covered by
+        // places_lookup_encodes_title_and_unlisted_with_generation and
+        // refused_priming_keeps_even_title_places_local_to_the_run.
+        "da9dfcbacb39f0bf435f7c9806c693976f1a01f4312c2c52e287da7d18c5d729",
     );
     // Identical keys still miss if the host bucket or payload format moves.
     pin(
@@ -252,7 +257,7 @@ fn replacement_inputs() {
             section(build, "fn compile(", "fn stage_replacements(").to_owned(),
             section(build, "fn replacements()", "compile_pending(jobs,").to_owned(),
         ]),
-        "d11c030b050955f94e3a347b0c5dfbbbfd074c0b24d43bcba674f81ca2acc837",
+        "dcbd8f29c0713faa33e2c533dee04f59cd401b771e54bc8aed5b35c56a42acfd",
     );
 }
 

@@ -14,6 +14,7 @@ pub(super) fn hardware_fixture() -> hardware::Hardware {
         vram_bytes: Some(8 << 30),
         display_width: None,
         display_height: None,
+        resizable_bar: None,
         logical_cores: 8,
     }
 }
@@ -113,6 +114,7 @@ fn fit_stamp_uses_saved_features_and_is_quiet_with_headroom() {
     let mut hw = hardware_fixture();
     hw.arch = "ampere".into();
     hw.vendor_id = Some(0x10de);
+    config.launch.console = "series-s".into();
     config.launch.dlss_preset = "M".into();
     let build = |config: &Config, hw: &hardware::Hardware| {
         report(config, temp.path(), &History::default(), 0, hw)
@@ -299,7 +301,7 @@ fn report_uses_validated_settings_and_verified_release_stamp_without_running_it(
         "Test GPU",
         "UMD 32.0.15.7216",
         "8192",
-        "series-s",
+        "series-x",
         "upscaler_mode",
         "native",
         "\"gameDisplay\":\"specific\"",
@@ -416,6 +418,20 @@ fn source_tails_are_bounded_independent_and_chronological() {
     );
 }
 
+#[test]
+fn a_long_failure_line_keeps_its_start_and_no_half_path() {
+    let reason = "larp: host GPU failure: device removed (0x887A0006)";
+    let long = format!("{reason}{}", r"; list 1 at C:\Users\Some Body\file".repeat(400));
+    let kept = shortened(&long);
+    assert!(kept.starts_with(reason) && kept.len() <= FAILURE_LINE_BYTES + 80);
+    let (start, note) = kept.split_once(" [the other ").unwrap();
+    assert!(start.ends_with(r"C:\Users\Some Body\file"), "{start}");
+    assert_eq!(note, format!("{} bytes of this line left out]", long.len() - start.len()));
+    assert_eq!(shortened(reason), reason);
+    // Characters of more than one byte at the limit.
+    assert!(shortened(&format!("a, {}", "李".repeat(MAX_LINE_BYTES))).starts_with("a [the other"));
+}
+
 fn play_line(history: &mut History, source: &'static str, text: &str, crash: Option<&Crash>) {
     let line = Line {
         source,
@@ -426,6 +442,78 @@ fn play_line(history: &mut History, source: &'static str, text: &str, crash: Opt
         &[LogEvent::new(&line, Kind::Play, false)],
         crash,
     );
+}
+
+fn dlssg_error(index: usize, code: &str) -> String {
+    format!(
+        "2026-01-01T00:00:00.{index:06}Z ERROR larp_gpu::streamline: Streamline: \
+         [00-00-00][streamline][error][tid:7][1s:{index}ms:0us]commonEntry.cpp:899\
+         [evaluateNGXFeature] [sl.dlss_g] NGX evaluate feature failed {code}"
+    )
+}
+
+fn check_dlssg_tail(hw: &hardware::Hardware) {
+    let temp = tempfile::tempdir().unwrap();
+    let mut history = History::default();
+    history.begin(Kind::Play);
+    play_line(&mut history, "stderr", "DLSS frame generation: running status=0x0 presented_each=6", None);
+    // The burst in #479 fills all but three lines of the default report.
+    for i in 1..=37 {
+        play_line(&mut history, "stderr", &dlssg_error(i, "0xbad00001"), None);
+    }
+    for line in ["ending", "memory released", "stopped"] {
+        play_line(&mut history, "stderr", line, None);
+    }
+    let build = |n| report(&Config::default(), temp.path(), &history, n, hw);
+    let text = build(40);
+    let game = section(&text, "Game");
+    assert!(game.contains("presented_each=6"));
+    assert!(game.contains("00:00:00.000001Z"));
+    assert!(game.contains("00:00:00.000037Z"));
+    assert!(game.contains("37 occurrences"));
+    assert_eq!(game.matches("0xbad00001").count(), 2);
+    assert!(game.ends_with("[stderr] stopped\n"));
+    assert!(!build(0).contains("0xbad00001"));
+}
+
+#[test]
+fn dlssg_runs_stop_at_other_messages_results_and_attempts() {
+    let mut history = History::default();
+    history.begin(Kind::Play);
+    let error = dlssg_error(1, "0xbad00001");
+    let different = dlssg_error(2, "0xbad00002");
+    for msg in [&error, &error, &different, &different] {
+        play_line(&mut history, "stderr", msg, None);
+    }
+    play_line(&mut history, "stderr", "state changed", None);
+    play_line(&mut history, "stderr", &different, None);
+    play_line(&mut history, "stderr", &different, None);
+    history.begin(Kind::Play);
+    play_line(&mut history, "stderr", &different, None);
+    let temp = tempfile::tempdir().unwrap();
+    let text = report_for_tests(&Config::default(), temp.path(), &history);
+    let game = section(&text, "Game");
+    assert_eq!(game.matches("0xbad00001").count(), 2);
+    assert_eq!(game.matches("0xbad00002").count(), 5);
+    assert!(!game.contains("occurrences"));
+    assert!(game.contains("-- attempt #2 --"));
+}
+
+#[test]
+fn dlssg_burst_keeps_the_last_good_state() {
+    check_dlssg_tail(&hardware_fixture());
+}
+
+#[cfg(windows)]
+#[test]
+#[ignore = "requires a D3D12 hardware adapter"]
+fn dlssg_burst_in_windows_hardware_report() {
+    let facts = crate::platform::checks::facts(None);
+    assert!(facts.host_usable && facts.luid.is_some());
+    let hw = hardware::for_diagnostics();
+    assert!(hw.gpu.as_ref() == Some(&facts.gpu)
+        || hw.additional_adapters.iter().any(|card| card.gpu == facts.gpu));
+    check_dlssg_tail(&hw);
 }
 
 fn overrides(upscaler: &str) -> settings::Values {
@@ -479,6 +567,7 @@ fn a_report_keeps_the_failed_attempt_and_its_choices_apart_from_later_ones() {
     );
 
     // B is stopped from the launcher as a Series S with TAA, mouse adjusted.
+    config.launch.console = "series-s".into();
     let b = history.begin(Kind::Play);
     history.snapshot(b, &config.launch, Some(&overrides("taa")));
     history.adjusted(b, "LARP_MOUSE_RAW_THREAD=0 (TrueKeys)");

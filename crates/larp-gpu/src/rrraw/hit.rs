@@ -763,6 +763,10 @@ pub(super) mod tests {
     use super::*;
     use crate::rrraw::energy::tests::Fixture;
 
+    /// Held by the tests that record through the shared stamp ring, so the
+    /// stamp poll test never reads another test's serial.
+    pub(in crate::rrraw) static STAMP_RING: Mutex<()> = Mutex::new(());
+
     #[test]
     fn the_title_camera_gives_the_camera_the_trace_does() {
         // A quarter turn, so a transposed matrix would show.
@@ -822,8 +826,11 @@ pub(super) mod tests {
 
     #[test]
     fn rrraw_finish_reports_serial_when_the_list_drops_after_signal_hooks() {
+        let _ring = STAMP_RING.lock().unwrap_or_else(|e| e.into_inner());
         let host = crate::host::host().unwrap();
         let ring = mismatch_ring().unwrap();
+        // An earlier chain test leaves the stamps of its dropped lists behind.
+        while poll_stamp() != Ok(None) {}
         let before = gpu_stamp_mismatches();
         let list = host.new_list().unwrap();
         list.after_signal(ring.acquire().unwrap().finish(&list.list, 167));

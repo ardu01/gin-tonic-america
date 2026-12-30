@@ -18,7 +18,7 @@
 
 Windows may warn about an unknown publisher, because the programs are not signed. No game files are included.
 
-GIN TONIC AMERICA is a modified version of an open-source project that has shut down, and of the version that continued it. See [Modified version](#modified-version). This is **1.0.2**. It is aimed mainly at graphics cards with 12 GB of video memory: lower and honest memory use, fewer freezes and a correct picture. It also takes in all or part of 73 open pull requests for the original.
+GIN TONIC AMERICA is a modified version of an open-source project that has shut down, and of the version that continued it. See [Modified version](#modified-version). This is **1.1.4**. It is aimed mainly at graphics cards with 12 GB of video memory: lower and honest memory use, fewer freezes and a correct picture. It also takes in all or part of 74 open pull requests for the original, and 243 made for the version that continued it.
 
 > [!IMPORTANT]
 > **Tested on one PC only**, with an RTX 4070 SUPER. Other graphics cards, Linux and most settings were checked by automated tests and by reading the code only. Back up your saves before you try it, and see [Good to know](#good-to-know).
@@ -47,6 +47,65 @@ Each figure is the median of three runs after a warm-up. The three averages for 
 
 Each line says where the change comes from. **This fork** marks the work done in the continued version, before the program took its present name. A number names the pull request for the original project. "Adapted" means that we took only a part of it or changed it to fit.
 
+### New in 1.1.4
+
+- **Stable and Beta in the launcher:** choose which releases it offers, and go back to an earlier one. By `@Sinkleberg`.
+- **The benchmark measures the renderer you play with**, also Native. By `@Ibn_razzi`.
+- **A Multiplayer page** for FasterMP, a mod by other authors: install it, choose your name and a server, and press **Play online**.
+- **Mouse cursor on the weapon wheel**, as on the map and the menus. Idea from PengVIn by `@joshdude`.
+- **Native is the new default renderer**, and **Normal** is now called **Legacy**. New installations with a GeForce RTX or Radeon RX 9000 card start on Native. If you already play, the launcher asks you once. HDR, Ray Reconstruction, FSR, XeSS, Neural Rendering, mods, ultrawide and the full F10 menu work in Native now. In our 4K city flight it reached 39 FPS with NVIDIA Reflex off; Legacy had 37 with Reflex on. Native needs about 0.4 GB more video memory, so Legacy can be better with 8 GB. On some NVIDIA cards Native still stops after 20 to 50 minutes, and water or glass can look wrong. **Settings → Graphics → Renderer** takes you back to Legacy.
+- **Path tracing**, experimental and off by default: **Settings → Graphics → Experimental**. NVIDIA RTX only, heavy, and only in the Legacy renderer. By `@noasden`.
+- **The game starts again** if the launcher still remembers the shader folder of a deleted installation.
+- **New players start on Series X** with the Quality preset. The other presets now say what they remove.
+- **PortWatch test**, a preset for reports to PortWatch, and **shorter logs** without your user name.
+
+### New in 1.1.3
+
+- **A crash about 12 seconds after the start** is fixed.
+- **The native renderer** shows its shader preparation, keeps the picture's shape on wide screens and no longer crashes in F10. It is closed on Radeon cards for now.
+- **Clearer advice** when Windows runs out of memory and after the NVIDIA crash with DLSS frame generation.
+
+### New in 1.1.2
+
+- **Native renderer**, experimental and off by default: **Settings → Graphics → Experimental → Renderer**. As fast as the normal one in our test flights, steadier on the open road, with up to 0.4 GB more video memory. It needs Windows 11 24H2, lacks several features and crashes on some cards.
+- **NVIDIA with DLSS frame generation:** the launcher warns about the 621 drivers, which crash far more often in our reports than 617.42.
+- **Clearer crash messages**, and **Resizable BAR** as a setting.
+
+### New in 1.1.2 Beta 3
+
+- **AMD:** video memory no longer fills up within a minute, as in Beta 1 and 2.
+- **NVIDIA with DLSS frame generation:** a switch against our most reported crash. It did not help, so 1.1.2 turns it off again.
+- **Graphics presets** leave frame generation as you set it.
+
+### New in 1.1.2 Beta 2
+
+- **More FPS when the processor is the limit**, with the same picture: 69.6 instead of 64.8 FPS on 6 cores. The compiler now learns from recorded play which code matters most.
+- **Better advice** when the processor is the limit, in the game and in the launcher.
+- **Crash reports** name the place of crashes that said nothing before.
+
+### New in 1.1.2 Beta 1
+
+- **Mod packages for VISE** show up in the launcher, each with a switch.
+- **AMD:** a fix that should make crashes with `0x887A0006` rarer, and Anti-Lag 2 in the F10 menu. Both need testers.
+- **Max Quality**, a new preset for high-end cards.
+- **MFG-Unlocker 1.8.1**. The launcher swaps the old file by itself.
+
+### New in 1.1.1
+
+- **A fix that should make crashes with NVIDIA frame generation rarer.** The crash reports of 1.1.0 showed the driver crashing in games with DLSS frame generation on, on 25 PCs. We could not make it happen ourselves, so players have to confirm it.
+- **Crash reports keep the lines that matter**: where the game crashed, and what it was doing when it froze.
+
+### New in 1.1.0
+
+- **Nearly full graphics cards stay fast.** Windows could move about 174 MB that every frame needs to the PC's slower memory. With that data there, the same flight ran at 47 instead of 61 FPS. While the card has room, nothing changes. After **Baphomet**'s work on [Darner](https://git.gtahub.st/TrustNo1/Darner/pulls/1180).
+- **The launcher recommends the Performance preset for cards of up to 8 GB.** In a flight through the city it gave 18% more FPS and used 0.4 GB less video memory.
+- **67 pull requests by the community**: a crash with explosions, ghosting raw reflections, trigger vibration, late textures on processors with a few slow cores, and many small savings.
+- **Cars no longer smear at the rear bumper and shadow with FSR frame generation**, by c0ldpiston (upstream #1604).
+- **60 FPS is the default limit**, first person can be limited to vehicles, and the benchmark explains why a run failed.
+- **The launcher can send crash reports, if you agree.** It asks once and sends nothing without a yes. [What a report contains](docs/gin-tonic-guide.md#crash-reports).
+
+The [changelog](CHANGELOG.md) names every change and its author.
+
 ### The launcher
 
 - New look. The launcher opens on a **Play** page with an evening bay, the current graphics setup, display, shader state and expected video memory. The other pages share its colours and rounded controls, and short lists of choices show every option at once. (this fork)
@@ -56,6 +115,7 @@ Each line says where the change comes from. **This fork** marks the work done in
 - Links to the original's website, chat and donation page are gone. (this fork)
 - The panels in the game match the launcher: the performance panel (**F9**), the settings (**F10**) and the messages at the top of the picture. (this fork)
 - **Settings → Game → Quit Game in the pause menu** adds that entry to the game's own menu. It is off by default. When you turn it on, the launcher asks and then downloads two add-ons by other authors from their own pages: NativeQuit 0.4.4 and the mod loader VISE 0.9.10. They are not part of this package. VISE is set up so that frame generation keeps working. Windows only. (this fork)
+- **The Multiplayer page** sets up [FasterMP](https://git.gtahub.st/FasterMP/FasterMP) (GPL-3.0), a multiplayer mod by other authors. The game loads it only when you start with **Play online**, never with another button. When you install it, the launcher asks and then downloads its two files from [fastermp.app](https://fastermp.app). It installs them only if FasterMP's authors signed them. Choose your name and a server there, then press **Play online**. In the game, **F8** opens FasterMP's own window. Servers see your internet address, as in any online game. FasterMP's usage counts stay off in games you start from this launcher. For help with servers or the mod itself, ask its authors. Windows only.
 - **System → Benchmark** works again. It uses the official release of [VIrage](https://github.com/VIrage-bench/VIrage), because the copy that the original offered is gone. (this fork)
 
 ### Video memory and PC memory
@@ -230,7 +290,7 @@ This fork's builds do not use the performance profile that the original's builds
 1. Close the game and the launcher.
 2. Copy your GIN TONIC AMERICA folder, your saves and your launcher settings to a safe place. **Settings → Launcher → Folders** shows where your saves are. The launcher settings are in `launcher-config.json`, in `%APPDATA%\app.gin-tonic.america` or beside the launcher.
 3. Extract `gin-tonic-america-win64.zip` over your GIN TONIC AMERICA folder and replace the files. Your runtimes and mods stay in place.
-4. Start `gin-tonic-america-launcher.exe` from that folder. It should show **v1.0.2**.
+4. Start `gin-tonic-america-launcher.exe` from that folder. It should show **v1.1.4**.
 
 **Coming from the original or from an earlier version of this fork, install this one by hand once.** The older launchers look at another address and do not show this version.
 
@@ -238,9 +298,11 @@ This version does not look for updates by itself. Later versions appear on the [
 
 Installing a release of the original by hand replaces this fork's changes.
 
+**Portable:** to keep the launcher's settings next to the program, create an empty file named `gin-tonic-portable.txt` beside `gin-tonic-america-launcher.exe` before the first start. Settings and saves that already exist elsewhere stay where they are.
+
 ### Linux (experimental)
 
-Nobody has played this build on Linux yet. The launcher was tested on Ubuntu 22.04 without the game. Reports are welcome.
+One player reports that 1.0.2 works well on Bazzite with an RTX 4070 Ti and GE-Proton, apart from rare crashes. We only tested the launcher ourselves, on Ubuntu 22.04 without the game. Reports are welcome.
 
 Build `gin-tonic-america-linux-x86_64.tar.gz` from source, extract it into a new folder and start `gin-tonic-america-launcher`. You need Proton with [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher), or Wine with vkd3d-proton. The [Linux guide](linux/README.md) has every step. Updates on Linux are installed by hand.
 
@@ -267,9 +329,13 @@ You need Rust through rustup, Visual Studio Build Tools with the C++ workload an
 
 Details are in the [guide](docs/gin-tonic-guide.md#build-from-source).
 
+### Optional native Windows runtime
+
+The [native build guide](native/README.md) covers the separate, opt-in Windows package based on [Hustler by CoinTosser and contributors](https://git.gtahub.st/skodar/CoinTosser/src/commit/9defafee4e0b46765a5570410f801e10ba3e9fa3). Pass `--native plan` and a game folder to preview a launch. Starting normally keeps the current renderer, settings and saves. See [credits, changes and licenses](native/NOTICE.md).
+
 ## Modified version
 
-This is a modified version. The original project has shut down. Its continued version was modified from 2026-12-22 and published as 1.0.2 (commit `b585238a`, 2026-12-24). GIN TONIC AMERICA was made from that commit on 2026-12-25: it changes the name, the icon, the file names, the links and some names in the texts, and turns off the search for updates. It is not a release of either project, and neither supports it.
+This is a modified version. The original project has shut down. Its continued version was modified from 2026-12-22 and published as 1.1.4 (commit `0209b943`, 2026-12-29). GIN TONIC AMERICA 1.1.4 was made from that commit on 2026-12-29, carrying over the changes of GIN TONIC AMERICA 1.0.2 (made on 2026-12-25 from its 1.0.2, commit `b585238a`): it changes the name, the icon, the file names, the links and some names in the texts, and turns off the search for updates. It is not a release of either project, and neither supports it.
 
 The licence is **GPL-3.0-or-later**, as for the original. See [LICENSE](LICENSE). The licence texts of bundled libraries are in the `licenses` folder of the package.
 
