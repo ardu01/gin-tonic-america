@@ -341,6 +341,9 @@ mod tests {
             },
             hit::{Matched, View, buffer},
         };
+        let _ring = super::super::hit::tests::STAMP_RING
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
 
         let host = crate::host::host().unwrap();
         let mut f = Fixture::on_device(host.device.clone());
@@ -522,6 +525,9 @@ mod tests {
 
     #[test]
     fn rrraw_record_chain_layers_water_then_glass_and_keeps_other_pixels() {
+        let _ring = super::super::hit::tests::STAMP_RING
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let texel = |guides: &[Vec<u16>; 3], pixel: usize| {
             [
                 guides[0][pixel * 4..][..4].to_vec(),
