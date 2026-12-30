@@ -11,7 +11,8 @@ GIN_TONIC_SHADER_REPLACE_DIR selects a staged package instead of the default pat
 Runtime runs the core library and CLI tests. Launcher builds the UI and tests
 the Tauri workspace. Full (the default) runs both.
 .PARAMETER Hosted
-For GitHub's machines. Leaves out the tests that need a D3D12 device, and the
+For GitHub's machines. Leaves out the tests that need a D3D12 device (or the
+hardware host, which a machine without a graphics card never makes), and the
 shader byte comparison, because their DXC is not the release one. Packaging
 still checks those bytes. Runs the raw reflection tests one at a time, as
 the software adapter there crashes when several of them share it.
@@ -62,6 +63,37 @@ try {
                 'rrraw::distance::tests::rrraw_distance_gpu_readback_is_fenced_and_tags_the_token'
                 'rrraw::distance::tests::rrraw_distance_gpu_stamp_rejects_stale_frame_and_wrong_jitter'
                 'rrraw::guides::specular_motion::tests::rrraw_camera_motion_reprojects_reflector_and_keeps_rough_primary_motion'
+                'rrraw::energy::tests::rrraw_energy_blends_toward_unit_factor'
+                'rrraw::guides::glass::tests::rrraw_glass_attenuates_room_albedo_at_two_roughnesses'
+                'rrraw::guides::glass::tests::rrraw_glass_preserves_room_albedo_without_a_pane'
+                'rrraw::guides::glass::tests::rrraw_glass_roughness_reads_five_bits_above_the_low_x_normal'
+                'rrraw::guides::glass::tests::rrraw_glass_without_reflector_matches_all_four_guides'
+                'rrraw::guides::surfaces::tests::a_clear_that_was_never_sent_leaves_no_older_frame_behind_a_skipped_copy'
+                'rrraw::guides::surfaces::tests::a_list_the_title_called_for_first_is_ahead_whichever_is_translated_first'
+                'rrraw::guides::surfaces::tests::a_surface_counts_only_from_a_list_that_is_sent_ahead_of_the_evaluate'
+                'rrraw::guides::surfaces::tests::rrraw_an_evaluate_recorded_early_reads_the_frame_before_and_no_older'
+                'rrraw::guides::surfaces::tests::rrraw_only_a_lone_spark_forgets_the_frames_before_and_the_picture_is_clean'
+                'rrraw::guides::surfaces::tests::rrraw_snapshots_outlive_the_title_surface_and_are_empty_behind_a_skipped_program'
+                'rrraw::guides::surfaces::tests::rrraw_surfaces_layers_bracket_only_the_title_texture_left_in_unordered_access'
+                'rrraw::guides::surfaces::tests::rrraw_surfaces_layers_drop_a_bad_layer_and_mismatched_owners_without_failing'
+                'rrraw::guides::surfaces::tests::what_was_written_through_an_alias_is_no_surface'
+                'rrraw::guides::tests::rrraw_record_chain_layers_water_then_glass_and_keeps_other_pixels'
+                'rrraw::guides::tests::rrraw_record_chain_refuses_each_late_plan_before_recording'
+                'rrraw::guides::water::tests::rrraw_water_roughness_masks_six_bits_and_adds_the_card_bias_at_0x264'
+                'rrraw::hit::tests::rrraw_finish_reports_serial_when_the_list_drops_after_signal_hooks'
+                'rrraw::hit::tests::rrraw_present_prunes_routes_past_eight_frames'
+                'rrraw::indirect::tests::a_compute_trace_of_the_cards_own_count_is_neither_copied_nor_stamped'
+                'rrraw::indirect::tests::a_slot_is_one_dispatchs_until_its_list_has_run_or_was_thrown_away'
+                'rrraw::indirect::tests::rrraw_indirect_counts_a_dispatch_only_with_groups_in_all_three_dimensions'
+                'rrraw::indirect::tests::rrraw_indirect_predicate_skips_zero_gpu_counts_and_reports_nonzero'
+                'rrraw::state::tests::own_layer_outputs_record_water_and_alpha_successes'
+                'rrraw::tests::a_copy_behind_a_count_of_zero_leaves_its_target_and_is_not_counted'
+                'rrraw::tests::a_layout_comes_from_the_list_and_its_program_never_from_another_list'
+                'rrraw::tests::a_texture_read_through_bindings_that_disagree_needs_a_barrier_of_the_list'
+                'rrraw::tests::an_input_is_the_first_subresource_and_nothing_that_was_written_through_an_alias'
+                'rrraw::tests::rrraw_gpu_water_bias_uses_a_dedicated_snapshot'
+                'rrraw::tests::rrraw_resolve_output_takes_what_the_program_writes_and_refuses_views_and_counters'
+                'texevents::arena_tests::failed_arena_creation_rechecks_space_and_permission_once'
             )) { '--skip'; $test }
         })
         Invoke-Check $cargo (@(
