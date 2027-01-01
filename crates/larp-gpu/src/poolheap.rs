@@ -1550,7 +1550,7 @@ fn layout_respects(
 }
 
 /// Placed alias-pool packing in several orders (`LARP_POOL_PACK`, up to
-/// 256 members; `LARP_UHD_PACK`, up to 1024; ported from GIN TONIC AMERICA v0.7.1),
+/// 256 members; `LARP_UHD_PACK`, up to 1024; ported from upstream v0.7.1),
 /// each member at the lowest aligned offset where it overlaps everything
 /// placed by no more than `allow` and only what it `shares` a page with
 /// ([`pack_offset`]). The layout whose heaps come to the fewest bytes is
@@ -1635,7 +1635,7 @@ fn multi_order_pack(
 
 /// The lowest `alignment`-aligned offset for a member of `size` bytes that
 /// overlaps every placed `(from, to, j)` by no more than `allow(j)`, and
-/// only those it `shares` a page with (ported from GIN TONIC AMERICA v0.7.1). With
+/// only those it `shares` a page with (ported from upstream v0.7.1). With
 /// `phys_hint` (from the console's page map laid end to end), the hint on
 /// its alignment is tried first, up then down, so staggered console
 /// members keep their console layout where that is allowed.
