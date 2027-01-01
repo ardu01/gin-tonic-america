@@ -371,7 +371,7 @@ fn shipped_replacements() {
 // replacement shaders, and the 5 PR #2460 (#1601) shadow-tile tracers with
 // Windows SDK 10.0.26100.0 DXC. Added d4f7cbbbf181e452.pixel.dxil
 // (the concrete road, #4431) with the same DXC. Other files come from
-// the published gin-tonic-america-win64.zip (SHA-256
+// the published vodka-continued-win64.zip (SHA-256
 // 1409b689d96a380bb0b36298226e581eb538212732ccae8a753325f211e23760).
 const SHA256SUMS: &str = "\
 bb94464ebf8b0ee1825b8d9f45f4a173fc58b3afdb8b494d00fb9d2ca56b6a0f  002e93a6cc2aa355.compute.dxil
